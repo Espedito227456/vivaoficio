@@ -10,7 +10,7 @@ Data de inicio autorizado: 2026-12-03
 | --- | --- | --- | --- |
 | 1 | `replica-recon` | concluida | `replica/recon.md` e `replica/features.csv`; pesquisa de fontes publicas, inventario de 20 telas, 7 fluxos e modelo inferido. Limitacoes de estados autenticados e imagens registradas. |
 | 2 | `replica-architect` | concluida com validacao de banco pendente | `replica/architecture.md` e `replica/schema.sql`: Next.js/TypeScript + Supabase Postgres/PostGIS, 30 tabelas com RLS, ledger e desbloqueio atomicos, API de 34 grupos e build order. SQL nao executado: `psql` e Supabase CLI indisponiveis. |
-| 3 | `replica-design` | pendente | A iniciar depois de apresentar os resultados e pendencias da etapa 2. |
+| 3 | `replica-design` | concluida com validacao visual da aplicacao pendente | Tokens, especificacao de componentes, 47 vistas propostas, navegacao/decisoes de UX e galeria isolada de primitivas. Contraste automatizado nesta etapa; telas funcionais e responsividade do aplicativo ficam para `replica-build`. |
 | 4 | `replica-build` | pendente | A iniciar somente depois do checkpoint da etapa 3. |
 | 5 | `replica-backend` | pendente | A iniciar somente depois do checkpoint da etapa 4. |
 | 6 | `replica-test` | pendente | A iniciar somente depois do checkpoint da etapa 5. |
@@ -39,3 +39,32 @@ Data de inicio autorizado: 2026-12-03
 - Validacoes estaticas: 30 tabelas, 30 comandos de RLS, 34 grupos de rotas; nenhuma conta ou ambiente foi conectado.
 - Pendencia: SQL nao foi aplicado nem analisado por parser/servidor PostgreSQL, pois `psql` e Supabase CLI nao estao disponiveis. Antes de operacoes sensiveis, validar em banco Supabase local/staging, especialmente RLS, triggers de Auth, funcoes `SECURITY DEFINER`, storage e grants.
 - Proxima etapa proposta: ler e executar `replica-design`, apos apresentacao deste checkpoint.
+
+## Checkpoint da etapa 3
+
+- Skill principal executada: `replica-design`; instrucoes lidas a partir de `C:\Users\DELL\.agents\skills\replica-design` e artefato de tokens/checador de contraste utilizado.
+- Entregas: `replica/design/tokens.json`, `tokens.css`, mapeamento Tailwind, especificacoes de componentes e telas, decisoes de UX e galeria estatica isolada; `replica/design-system.md` documenta a direcao e os artefatos.
+- Escopo de telas: 18 vistas de cliente, 17 de profissional e 12 administrativas (47 no total), com rotas propostas, hierarquia, estados e adaptacao. Nenhum fluxo funcional, autenticacao, banco, pagamento, chamada externa ou deploy foi implementado.
+- Direcao visual provisoria: nome de trabalho VivaOficio, verde-petroleo e ambar, Inter e icones Lucide (ISC). Nome/domino/marca e paleta aguardam pesquisa/revisao da skill `replica-brand`; nao constituem liberacao comercial.
+- Validacao: 33 pares de contraste, 0 falhas AA; galeria inspecionada em 1440px e 390px sem overflow horizontal; foco/navegacao e estados semanticos verificados; `git diff --check` passou. O projeto nao possui aplicacao Next.js, portanto nao ha paginas reais para testar visualmente; a validacao das paginas completas permanece para a etapa 4.
+- Pendencias: consolidar feedback visual com utilizadores, decidir politicas de rascunho/privacidade e regras comerciais apontadas em `replica/design/ux-decisions.md`; implementar as telas apenas apos revisao/autorizacao da etapa 4.
+
+## Utilizacao das 11 skills globais
+
+As 11 instrucoes `SKILL.md` foram abertas nesta sessao por solicitacao expressa. “Consultada” nao significa “executada”; a sequencia e preservada e nenhuma etapa posterior foi iniciada.
+
+| Skill | Situacao verificavel |
+| --- | --- |
+| `replica-recon` | Executada na etapa 1 (artefatos preservados); instrucoes consultadas nesta sessao. |
+| `replica-architect` | Executada na etapa 2 (artefatos preservados); instrucoes consultadas nesta sessao. |
+| `replica-design` | Executada nesta etapa; tokens, contraste, componentes, telas e galeria isolada documentados. |
+| `replica-build` | Instrucoes consultadas; nao executada. Aguardando revisao/autorizacao apos etapa 3. |
+| `replica-backend` | Instrucoes consultadas; nao executada. |
+| `replica-test` | Instrucoes consultadas; nao executada. |
+| `replica-diff` | Instrucoes consultadas; nao executada. |
+| `replica-entrepreneur` | Instrucoes consultadas; nao executada. |
+| `replica-brand` | Instrucoes consultadas; nao executada; pesquisa de marca permanece pendente. |
+| `replica-launch` | Instrucoes consultadas; nao executada. |
+| `replica-deploy` | Instrucoes consultadas; nao executada; nenhum deploy autorizado ou realizado. |
+
+Nenhuma skill futura foi marcada como executada apenas por ter sido consultada.
