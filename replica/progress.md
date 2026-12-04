@@ -11,7 +11,7 @@ Data de inicio autorizado: 2026-12-03
 | 1 | `replica-recon` | concluida | `replica/recon.md` e `replica/features.csv`; pesquisa de fontes publicas, inventario de 20 telas, 7 fluxos e modelo inferido. Limitacoes de estados autenticados e imagens registradas. |
 | 2 | `replica-architect` | concluida com validacao de banco pendente | `replica/architecture.md` e `replica/schema.sql`: Next.js/TypeScript + Supabase Postgres/PostGIS, 30 tabelas com RLS, ledger e desbloqueio atomicos, API de 34 grupos e build order. SQL nao executado: `psql` e Supabase CLI indisponiveis. |
 | 3 | `replica-design` | concluida com validacao visual da aplicacao pendente | Tokens, especificacao de componentes, 47 vistas propostas, navegacao/decisoes de UX e galeria isolada de primitivas. Contraste automatizado nesta etapa; telas funcionais e responsividade do aplicativo ficam para `replica-build`. |
-| 4 | `replica-build` | pendente | A iniciar somente depois do checkpoint da etapa 3. |
+| 4 | `replica-build` | concluida parcialmente | 47 rotas renderizadas com UI reutilizavel, formularios e fluxo demonstrativo; detalhes e lacunas em `replica/app-implementation.md` e `replica/build-log.md`. Nenhuma operacao real ou backend. |
 | 5 | `replica-backend` | pendente | A iniciar somente depois do checkpoint da etapa 4. |
 | 6 | `replica-test` | pendente | A iniciar somente depois do checkpoint da etapa 5. |
 | 7 | `replica-diff` | pendente | A iniciar somente depois do checkpoint da etapa 6. |
@@ -57,10 +57,10 @@ As 11 instrucoes `SKILL.md` foram abertas nesta sessao por solicitacao expressa.
 | --- | --- |
 | `replica-recon` | Executada na etapa 1 (artefatos preservados); instrucoes consultadas nesta sessao. |
 | `replica-architect` | Executada na etapa 2 (artefatos preservados); instrucoes consultadas nesta sessao. |
-| `replica-design` | Executada nesta etapa; tokens, contraste, componentes, telas e galeria isolada documentados. |
-| `replica-build` | Instrucoes consultadas; nao executada. Aguardando revisao/autorizacao apos etapa 3. |
+| `replica-design` | Executada na etapa 3; tokens, contraste, componentes, telas e galeria isolada documentados. |
+| `replica-build` | Executada nesta etapa; 47 rotas e UI demonstrativa implementadas. A matriz por tela esta em `replica/build-log.md`; todas permanecem parciais segundo a definicao de pronto da skill. |
 | `replica-backend` | Instrucoes consultadas; nao executada. |
-| `replica-test` | Instrucoes consultadas; nao executada. |
+| `replica-test` | Instrucoes consultadas; skill dedicada nao executada. Testes automatizados da aplicacao foram executados como validacao da etapa 4; suite dedicada permanece para depois do backend. |
 | `replica-diff` | Instrucoes consultadas; nao executada. |
 | `replica-entrepreneur` | Instrucoes consultadas; nao executada. |
 | `replica-brand` | Instrucoes consultadas; nao executada; pesquisa de marca permanece pendente. |
@@ -68,3 +68,13 @@ As 11 instrucoes `SKILL.md` foram abertas nesta sessao por solicitacao expressa.
 | `replica-deploy` | Instrucoes consultadas; nao executada; nenhum deploy autorizado ou realizado. |
 
 Nenhuma skill futura foi marcada como executada apenas por ter sido consultada.
+
+## Checkpoint da etapa 4
+
+- Skill principal executada: `replica-build`. As instrucoes de todas as 11 skills foram consultadas; nenhuma etapa posterior foi iniciada.
+- Entrega: scaffold Next.js App Router/TypeScript na raiz, usando os tokens aprovados, Inter local, Lucide, Tailwind e os componentes reutilizaveis. O registro inclui 47 vistas (18 cliente, 17 profissional, 12 admin), geradas estaticamente a partir de `src/lib/screens.ts`.
+- Interacoes implementadas: navegacao entre ambientes, busca/filtros locais, validacao de formularios, fluxo demonstrativo de pedido, contexto volatil de rascunho, selecao local de arquivos, mensagens de chat locais, estados vazios e feedback. Os fluxos nao criam contas, publicam pedidos, enviam arquivos/mensagens ou persistem dados.
+- Painel admin sem autenticacao/autorizacao; dados ficticios. Creditos, desbloqueio de contato, checkout e pagamentos desativados. Nenhuma integracao Supabase/API, segredo ou deploy.
+- Validacao: 47 rotas responderam HTTP 200 localmente; fluxo de pedido percorrido no navegador; sem overflow horizontal nas viewports 390x844 e 1440x900. `npm test` (7 testes), `npm run typecheck`, `npm run lint` e `npm run build` passaram.
+- Importante: 47 rotas renderizadas nao equivalem a 47 telas prontas. `replica/build-log.md` marca cada tela como parcial; os testes de teclado, todos os estados e capturas por tela ainda faltam.
+- Proxima etapa prevista: aguardar revisao do usuario. `replica-backend` nao foi iniciada.

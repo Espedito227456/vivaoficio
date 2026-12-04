@@ -15,6 +15,7 @@ const tailwindConfig = {
         text: "var(--color-text)",
         muted: "var(--color-text-muted)",
         accent: "var(--color-accent)",
+        "accent-hover": "var(--color-accent-hover)",
         "on-accent": "var(--color-on-accent)",
         secondary: "var(--color-secondary)",
         "on-secondary": "var(--color-on-secondary)",
