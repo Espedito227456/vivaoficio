@@ -1,19 +1,20 @@
 import Link from "next/link";
 import { ArrowUpRight, BriefcaseBusiness, House, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { LogoutButton } from "@/components/layout/logout-button";
 import { adminNavigation, customerNavigation, professionalNavigation } from "@/lib/screens";
 import type { ScreenDefinition } from "@/lib/screens";
 
 const areaLabels = {
   customer: "Cliente",
   professional: "Profissional",
-  admin: "Administração · demo"
+  admin: "Administração"
 };
 
 const areaLinks = [
   { label: "Contratar serviços", href: "/", icon: House, area: "customer" },
   { label: "Oferecer serviços", href: "/profissional", icon: BriefcaseBusiness, area: "professional" },
-  { label: "Administração (demo)", href: "/admin", icon: ShieldCheck, area: "admin" }
+  { label: "Administração", href: "/admin", icon: ShieldCheck, area: "admin" }
 ];
 
 function getNavigation(screen: ScreenDefinition) {
@@ -30,6 +31,11 @@ interface AppShellProps {
 export function AppShell({ screen, children }: AppShellProps) {
   const isHome = screen.kind === "home";
   const navigation = getNavigation(screen);
+  const requiresSession = screen.path.startsWith("/cliente/")
+    || screen.path === "/profissional"
+    || screen.path.startsWith("/profissional/")
+    || screen.path === "/admin"
+    || screen.path.startsWith("/admin/");
 
   return (
     <>
@@ -52,9 +58,13 @@ export function AppShell({ screen, children }: AppShellProps) {
               </Link>
             ))}
           </nav>
-          <Link className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href={screen.area === "professional" ? "/profissional/entrar" : "/entrar"}>
-            Entrar <ArrowUpRight aria-hidden="true" className="size-4" />
-          </Link>
+          {requiresSession
+            ? <LogoutButton />
+            : (
+              <Link className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href={screen.area === "professional" ? "/profissional/entrar" : screen.area === "admin" ? "/admin/entrar" : "/entrar"}>
+                Entrar <ArrowUpRight aria-hidden="true" className="size-4" />
+              </Link>
+            )}
         </div>
         <nav aria-label="Acessar ambientes" className="flex gap-2 overflow-x-auto border-t border-border px-4 py-2 md:hidden">
           {areaLinks.map(({ label, href, area }) => (
@@ -105,7 +115,7 @@ export function AppShell({ screen, children }: AppShellProps) {
         {children}
       </main>
       <footer className="border-t border-border bg-surface px-4 py-6 text-center text-xs leading-5 text-muted">
-        VivaOfício · demonstração local · nenhuma conta, solicitação ou transação real é criada.
+        VivaOfício · ambiente em desenvolvimento · compras e pagamentos reais desativados.
       </footer>
     </>
   );

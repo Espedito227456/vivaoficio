@@ -469,14 +469,26 @@ begin
   on conflict (auth_user_id) do update
     set display_name = excluded.display_name,
         updated_at = now()
-  returning id into v_profile_id;
+  returning id, role into v_profile_id, v_role;
 
   insert into public.private_contacts (profile_id, email, phone_e164)
   values (v_profile_id, new.email, new.phone)
   on conflict (profile_id) do update
     set email = excluded.email,
-        phone_e164 = excluded.phone,
+        phone_e164 = excluded.phone_e164,
         updated_at = now();
+
+  if v_role = 'professional' then
+    insert into public.professional_details (profile_id, business_name)
+    values (
+      v_profile_id,
+      coalesce(
+        nullif(left(new.raw_user_meta_data ->> 'business_name', 140), ''),
+        v_display_name
+      )
+    )
+    on conflict (profile_id) do nothing;
+  end if;
 
   return new;
 end;
@@ -813,6 +825,90 @@ begin
   values ('request.published', v_request_id, '{}'::jsonb, 'request-published:' || v_request_id::text)
   on conflict (idempotency_key) do nothing;
 
+  return v_request_id;
+end;
+$$;
+
+create or replace function public.create_service_request(
+  p_category_id uuid,
+  p_city_id uuid,
+  p_description text,
+  p_requested_timeframe text,
+  p_service_context text,
+  p_postal_code text,
+  p_latitude double precision,
+  p_longitude double precision,
+  p_street text,
+  p_street_number text,
+  p_complement text,
+  p_neighborhood text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_profile_id uuid := public.current_profile_id();
+  v_request_id uuid;
+begin
+  if v_profile_id is null or not exists (
+    select 1 from public.profiles p
+    where p.id = v_profile_id and p.role = 'customer' and p.status = 'active'
+  ) then
+    raise exception 'active customer account required';
+  end if;
+
+  if char_length(trim(coalesce(p_description, ''))) not between 10 and 5000
+     or p_requested_timeframe not in ('urgent', 'within_7_days', 'within_15_days', 'within_30_days', 'undecided')
+     or p_postal_code !~ '^[0-9]{5}-?[0-9]{3}$'
+     or not (p_latitude between -90 and 90)
+     or not (p_longitude between -180 and 180)
+     or char_length(coalesce(p_street, '')) > 200
+     or char_length(coalesce(p_street_number, '')) > 40
+     or char_length(coalesce(p_complement, '')) > 100
+     or char_length(coalesce(p_neighborhood, '')) > 120 then
+    raise exception 'service request fields are invalid';
+  end if;
+
+  insert into public.service_requests (
+    customer_profile_id,
+    category_id,
+    city_id,
+    service_context,
+    requested_timeframe,
+    description
+  )
+  values (
+    v_profile_id,
+    p_category_id,
+    p_city_id,
+    nullif(trim(coalesce(p_service_context, '')), ''),
+    p_requested_timeframe,
+    trim(p_description)
+  )
+  returning id into v_request_id;
+
+  insert into public.request_locations (
+    request_id,
+    postal_code,
+    street,
+    street_number,
+    complement,
+    neighborhood,
+    location
+  )
+  values (
+    v_request_id,
+    p_postal_code,
+    nullif(trim(coalesce(p_street, '')), ''),
+    nullif(trim(coalesce(p_street_number, '')), ''),
+    nullif(trim(coalesce(p_complement, '')), ''),
+    nullif(trim(coalesce(p_neighborhood, '')), ''),
+    extensions.st_setsrid(extensions.st_makepoint(p_longitude, p_latitude), 4326)::extensions.geography
+  );
+
+  perform public.publish_service_request(v_request_id);
   return v_request_id;
 end;
 $$;
@@ -1161,6 +1257,10 @@ begin
      or char_length(coalesce(p_idempotency_key, '')) not between 12 and 120 then
     raise exception 'non-zero adjustment, audit reason, and idempotency key are required';
   end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_idempotency_key, 0)
+  );
 
   select t.balance_after into v_balance
   from public.credit_transactions t
@@ -1694,12 +1794,23 @@ with check (public.is_active_admin());
 create policy audit_logs_admin_read on public.audit_logs
 for select to authenticated
 using (public.is_active_admin());
+create policy payment_webhook_events_no_user_access on public.payment_webhook_events
+for all to anon, authenticated
+using (false)
+with check (false);
+create policy outbox_events_no_user_access on public.outbox_events
+for all to anon, authenticated
+using (false)
+with check (false);
 
 revoke all on all tables in schema public from anon, authenticated;
 
 grant select on public.cities, public.service_categories, public.category_questions,
-  public.professional_details, public.professional_categories, public.professional_media,
+  public.professional_categories, public.professional_media,
   public.credit_packages to anon, authenticated;
+revoke select on public.professional_details from anon, authenticated;
+grant select (profile_id, business_name, bio, created_at, updated_at)
+  on public.professional_details to anon, authenticated;
 grant select (id, professional_profile_id, rating, comment, created_at)
   on public.reviews to anon, authenticated;
 grant select on public.profiles to authenticated;
@@ -1712,7 +1823,7 @@ grant select, insert, delete on public.request_media to authenticated;
 grant select on public.opportunity_matches, public.credit_wallets, public.payments,
   public.credit_transactions, public.contact_unlocks, public.service_completions to authenticated;
 grant insert, update, delete on public.cities, public.service_categories,
-  public.category_questions, public.credit_packages, public.credit_pricing_rules to authenticated;
+  public.category_questions, public.credit_packages to authenticated;
 grant select, insert on public.professional_details to authenticated;
 grant update (business_name, bio) on public.professional_details to authenticated;
 grant select, insert, delete on public.professional_categories to authenticated;
@@ -1728,6 +1839,13 @@ grant update (read_at) on public.notifications to authenticated;
 grant select on public.audit_logs to authenticated;
 
 grant all on all tables in schema public to service_role;
+revoke all on public.credit_pricing_rules from anon, authenticated;
+revoke insert, update, delete on
+  public.cities,
+  public.service_categories,
+  public.category_questions,
+  public.credit_packages
+from authenticated;
 
 revoke all on function public.current_profile_id() from public, anon;
 revoke all on function public.is_active_professional(uuid) from public;
@@ -1740,6 +1858,7 @@ revoke all on function public.unlock_opportunity(uuid) from public, anon;
 revoke all on function public.get_unlocked_customer_contact(uuid) from public, anon;
 revoke all on function public.list_my_opportunities(integer) from public, anon;
 revoke all on function public.publish_service_request(uuid) from public, anon;
+revoke all on function public.create_service_request(uuid, uuid, text, text, text, text, double precision, double precision, text, text, text, text) from public, anon;
 revoke all on function public.cancel_service_request(uuid) from public, anon;
 revoke all on function public.choose_proposal(uuid) from public, anon;
 revoke all on function public.confirm_service_completion(uuid, uuid) from public, anon;
@@ -1752,6 +1871,7 @@ grant execute on function public.unlock_opportunity(uuid) to authenticated;
 grant execute on function public.get_unlocked_customer_contact(uuid) to authenticated;
 grant execute on function public.list_my_opportunities(integer) to authenticated;
 grant execute on function public.publish_service_request(uuid) to authenticated;
+grant execute on function public.create_service_request(uuid, uuid, text, text, text, text, double precision, double precision, text, text, text, text) to authenticated;
 grant execute on function public.cancel_service_request(uuid) to authenticated;
 grant execute on function public.choose_proposal(uuid) to authenticated;
 grant execute on function public.confirm_service_completion(uuid, uuid) to authenticated;
@@ -1760,3 +1880,191 @@ grant execute on function public.admin_adjust_credits(uuid, integer, text, text)
 
 -- Financial, contact-unlock, webhook and outbox tables are accessible only
 -- to trusted server-side code through the service_role.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('profile-media', 'profile-media', false, 8388608, array['image/jpeg', 'image/png', 'image/webp']),
+  ('professional-portfolio', 'professional-portfolio', false, 8388608, array['image/jpeg', 'image/png', 'image/webp']),
+  ('request-media', 'request-media', false, 8388608, array['image/jpeg', 'image/png', 'image/webp']),
+  ('verification-documents', 'verification-documents', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy profile_media_owner_manage on storage.objects
+for all to authenticated
+using (
+  bucket_id = 'profile-media'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+)
+with check (
+  bucket_id = 'profile-media'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+);
+
+create policy professional_portfolio_read_authorized on storage.objects
+for select to anon, authenticated
+using (
+  bucket_id = 'professional-portfolio'
+  and (
+    exists (
+      select 1
+      from public.professional_media media
+      where media.storage_path = name
+        and media.public_opt_in
+        and public.is_active_professional(media.professional_profile_id)
+    )
+    or (
+      (select auth.uid()) is not null
+      and split_part(name, '/', 1) = (select public.current_profile_id())::text
+    )
+    or public.is_active_admin()
+  )
+);
+
+create policy professional_portfolio_owner_manage on storage.objects
+for all to authenticated
+using (
+  bucket_id = 'professional-portfolio'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+)
+with check (
+  bucket_id = 'professional-portfolio'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+);
+
+create policy request_media_read_authorized on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'request-media'
+  and exists (
+    select 1
+    from public.request_media media
+    where media.storage_path = name
+  )
+);
+
+create policy request_media_owner_insert on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'request-media'
+  and split_part(name, '/', 1) = (select public.current_profile_id())::text
+  and exists (
+    select 1
+    from public.service_requests request
+    where request.id::text = split_part(name, '/', 2)
+      and request.customer_profile_id = (select public.current_profile_id())
+  )
+);
+
+create policy request_media_owner_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'request-media'
+  and (
+    public.is_active_admin()
+    or exists (
+      select 1
+      from public.service_requests request
+      where request.id::text = split_part(name, '/', 2)
+        and request.customer_profile_id = (select public.current_profile_id())
+    )
+  )
+);
+
+create policy verification_documents_owner_read on storage.objects
+for select to authenticated
+using (
+  bucket_id = 'verification-documents'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+);
+
+create policy verification_documents_professional_insert on storage.objects
+for insert to authenticated
+with check (
+  bucket_id = 'verification-documents'
+  and split_part(name, '/', 1) = (select public.current_profile_id())::text
+  and exists (
+    select 1
+    from public.professional_details details
+    where details.profile_id = (select public.current_profile_id())
+  )
+);
+
+create policy verification_documents_owner_delete on storage.objects
+for delete to authenticated
+using (
+  bucket_id = 'verification-documents'
+  and (
+    split_part(name, '/', 1) = (select public.current_profile_id())::text
+    or public.is_active_admin()
+  )
+);
+
+create or replace function public.enforce_request_media_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_customer_profile_id uuid;
+  v_request_status public.request_status;
+  v_media_count integer;
+begin
+  select request.customer_profile_id, request.status
+  into v_customer_profile_id, v_request_status
+  from public.service_requests request
+  where request.id = new.request_id
+  for update;
+
+  if not found then
+    raise exception 'service request not found'
+      using errcode = '23503';
+  end if;
+
+  if new.uploader_profile_id <> v_customer_profile_id then
+    raise exception 'only the request owner may upload media'
+      using errcode = '42501';
+  end if;
+
+  if v_request_status not in ('draft', 'open') then
+    raise exception 'media can only be added to active requests'
+      using errcode = '23514';
+  end if;
+
+  select count(*)
+  into v_media_count
+  from public.request_media media
+  where media.request_id = new.request_id;
+
+  if v_media_count >= 5 then
+    raise exception 'a service request can contain at most five images'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.enforce_request_media_limit() from public, anon, authenticated;
+
+create trigger enforce_request_media_limit
+before insert on public.request_media
+for each row execute function public.enforce_request_media_limit();

@@ -1,30 +1,30 @@
 feature,area,priority,original,clone,notes
-Browse service categories and specialties,discovery,must,yes,partial,"Website and site map expose ten top-level groups and many specialties; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
-Search service by category,discovery,must,yes,partial,"Public category pages start the request flow; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
-Submit a service request for free,customer_request,must,yes,partial,"Official help says customer requests have no charge; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
+Browse service categories and specialties,discovery,must,yes,partial,"API de categorias ativa e seed local; telas ainda usam dados demonstrativos e nao consomem a API."
+Search service by category,discovery,must,yes,partial,"API publica de categorias existe; busca e filtro de telas ainda nao estao ligados ao backend."
+Submit a service request for free,customer_request,must,yes,partial,"POST persiste via RPC transacional; interface de solicitacao ainda demonstrativa e nao chama a API."
 Select service subtype and answer structured questions,customer_request,must,yes,partial,"Observed on electrician request wizard; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Specify service location type,customer_request,should,yes,partial,"Observed options include home apartment and commercial property; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Set desired service timing,customer_request,must,yes,partial,"Observed urgency and approximate time options; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Describe the requested work,customer_request,must,yes,partial,"Observed free-text details step; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
-Add photos to a request,customer_request,should,unknown,partial,"Requested for this product; not seen in public request flow; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
+Add photos to a request,customer_request,should,unknown,partial,"API e bucket privado implementados; limite 8 MiB e cinco arquivos imposto/testado; interface ainda nao conectada."
 Provide postal code to find regional providers,location,must,yes,partial,"Observed CEP step before phone confirmation; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Confirm customer phone by SMS,onboarding,must,partial,no,Public form signals SMS confirmation; actual step not accessed; Nao implementado nesta etapa.
-Create customer account,authentication,must,yes,partial,"Store description requires registration; exact fields unknown; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
-Recover customer account,authentication,should,unknown,partial,"No public recovery flow inspected; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
+Create customer account,authentication,must,yes,yes,"Signup Supabase com confirmacao por email, perfil cliente criado no servidor e fluxo local exercitado."
+Recover customer account,authentication,should,unknown,yes,"Recuperacao, callback PKCE e atualizacao de senha integrados ao Supabase Auth e exercitados localmente."
 Receive up to four provider quotes,matching,must,yes,no,Public website describes up to four budgets; Nao implementado nesta etapa.
 Match requests to nearby available professionals,matching,must,yes,no,Public copy and help describe nearby/regional matching; Nao implementado nesta etapa.
 Notify professionals about compatible requests,notifications,must,yes,no,Professional app listing describes push notifications; Nao implementado nesta etapa.
-Configure professional categories and service city,professional_profile,must,yes,partial,"Store description requires category and city during signup; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
+Configure professional categories and service city,professional_profile,must,yes,partial,"Signup cria perfil profissional, detalhes e wallet; especialidades/cidades de atendimento ainda nao estao integradas."
 Configure professional service radius,professional_profile,should,yes,partial,"Help documents straight-line radius around registered address; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Show professional public profile and ratings,reputation,must,yes,partial,"Public site and store describe provider ratings; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Verify professional identity documents,reputation,should,yes,no,Help describes internal document review and verified badge; Nao implementado nesta etapa.
-Show available opportunities in professional app,opportunities,must,yes,partial,"Help documents Available and accepted-order tabs; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
+Show available opportunities in professional app,opportunities,must,yes,partial,"API de previews protegida por perfil ativo existe; telas ainda demonstrativas e distribuicao/matching pendentes."
 Preview request details before unlocking,opportunities,must,yes,partial,"Help lists customer name city distance date category and answers; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Display release order or lead sequence,opportunities,could,yes,no,Help says request can display first through fourth release order; Nao implementado nesta etapa.
 Set lead credit cost dynamically,credits,must,yes,no,Help and terms describe variable cost by category region demand distance and interest; Nao implementado nesta etapa.
 Buy credit packages,credits,must,yes,no,Official professional help and app listings describe packages; Nao implementado nesta etapa.
-Maintain professional credit balance and transaction history,credits,must,partial,no,Wallet and coin balance exist; full ledger details not publicly documented; Nao implementado nesta etapa.
-Unlock customer contact by consuming credits,credits,must,yes,no,Terms and help confirm debit in exchange for contact access; Nao implementado nesta etapa.
+Maintain professional credit balance and transaction history,credits,must,partial,partial,Wallet e ledger SQL protegidos; API de saldo e ajuste admin idempotente; compras e UI pendentes.
+Unlock customer contact by consuming credits,credits,must,yes,partial,RPC de desbloqueio atomica ledgerada e idempotente; operacao local testada; matching/UI pendentes.
 Set credit package prices in admin,admin,must,unknown,no,Required by this project; no public reference evidence; Nao implementado nesta etapa.
 Record provider-confirmed payments only,payments,must,partial,no,Payment methods exist; clone must use signed provider confirmation; Nao implementado nesta etapa.
 Track credit package expiry,payments,should,yes,no,Help and terms state three-month expiry; new policy requires product/legal decision; Nao implementado nesta etapa.
@@ -39,7 +39,7 @@ Prevent fake requests and duplicate accounts,safety,must,partial,no,Terms descri
 Manage categories and subcategories,admin,must,unknown,partial,"Required for new platform; public taxonomy does not expose admin tools; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
 Manage cities and service regions,admin,must,unknown,no,National/local coverage exists; administrative workflow not public; Nao implementado nesta etapa.
 Admin dashboard for customers professionals requests and revenue,admin,must,unknown,partial,"Required for this project; no public equivalent confirmed; Frontend demonstrativo; sem backend, autenticacao ou persistencia."
-Admin audit log for credit and moderation changes,admin,must,unknown,no,Required security control; implementation not visible publicly; Nao implementado nesta etapa.
+Admin audit log for credit and moderation changes,admin,must,unknown,partial,Ajustes de credito sao idempotentes e auditados; demais operacoes admin ainda nao implementadas.
 Export operational and revenue reports,admin,should,unknown,no,Required by project brief; not verified in reference; Nao implementado nesta etapa.
 Offer fixed-price service catalog,monetization,could,yes,no,Website links to a separate fixed-price service experience; Nao implementado nesta etapa.
 Offer optional professional subscription,monetization,could,unknown,no,No current public subscription option verified; Nao implementado nesta etapa.

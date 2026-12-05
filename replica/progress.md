@@ -12,7 +12,7 @@ Data de inicio autorizado: 2026-12-03
 | 2 | `replica-architect` | concluida com validacao de banco pendente | `replica/architecture.md` e `replica/schema.sql`: Next.js/TypeScript + Supabase Postgres/PostGIS, 30 tabelas com RLS, ledger e desbloqueio atomicos, API de 34 grupos e build order. SQL nao executado: `psql` e Supabase CLI indisponiveis. |
 | 3 | `replica-design` | concluida com validacao visual da aplicacao pendente | Tokens, especificacao de componentes, 47 vistas propostas, navegacao/decisoes de UX e galeria isolada de primitivas. Contraste automatizado nesta etapa; telas funcionais e responsividade do aplicativo ficam para `replica-build`. |
 | 4 | `replica-build` | concluida parcialmente | 47 rotas renderizadas com UI reutilizavel, formularios e fluxo demonstrativo; detalhes e lacunas em `replica/app-implementation.md` e `replica/build-log.md`. Nenhuma operacao real ou backend. |
-| 5 | `replica-backend` | pendente | A iniciar somente depois do checkpoint da etapa 4. |
+| 5 | `replica-backend` | concluida parcialmente | Auth/solicitacoes, APIs de oportunidades/carteira, ajuste auditado e Storage privado implementados/testados localmente. Integração completa, matching, chat, pagamentos e operações admin permanecem pendentes; ver `replica/backend.md`. |
 | 6 | `replica-test` | pendente | A iniciar somente depois do checkpoint da etapa 5. |
 | 7 | `replica-diff` | pendente | A iniciar somente depois do checkpoint da etapa 6. |
 | 8 | `replica-entrepreneur` | pendente | A iniciar somente depois do checkpoint da etapa 7. |
@@ -58,8 +58,8 @@ As 11 instrucoes `SKILL.md` foram abertas nesta sessao por solicitacao expressa.
 | `replica-recon` | Executada na etapa 1 (artefatos preservados); instrucoes consultadas nesta sessao. |
 | `replica-architect` | Executada na etapa 2 (artefatos preservados); instrucoes consultadas nesta sessao. |
 | `replica-design` | Executada na etapa 3; tokens, contraste, componentes, telas e galeria isolada documentados. |
-| `replica-build` | Executada nesta etapa; 47 rotas e UI demonstrativa implementadas. A matriz por tela esta em `replica/build-log.md`; todas permanecem parciais segundo a definicao de pronto da skill. |
-| `replica-backend` | Instrucoes consultadas; nao executada. |
+| `replica-build` | Executada na etapa 4; 47 rotas e UI demonstrativa implementadas. A matriz por tela esta em `replica/build-log.md`; todas permanecem parciais segundo a definicao de pronto da skill. |
+| `replica-backend` | Executada parcialmente na etapa 5; migrations, auth e APIs selecionadas implementadas/testadas localmente. Pendencias detalhadas em `replica/backend.md`. |
 | `replica-test` | Instrucoes consultadas; skill dedicada nao executada. Testes automatizados da aplicacao foram executados como validacao da etapa 4; suite dedicada permanece para depois do backend. |
 | `replica-diff` | Instrucoes consultadas; nao executada. |
 | `replica-entrepreneur` | Instrucoes consultadas; nao executada. |
@@ -78,3 +78,16 @@ Nenhuma skill futura foi marcada como executada apenas por ter sido consultada.
 - Validacao: 47 rotas responderam HTTP 200 localmente; fluxo de pedido percorrido no navegador; sem overflow horizontal nas viewports 390x844 e 1440x900. `npm test` (7 testes), `npm run typecheck`, `npm run lint` e `npm run build` passaram.
 - Importante: 47 rotas renderizadas nao equivalem a 47 telas prontas. `replica/build-log.md` marca cada tela como parcial; os testes de teclado, todos os estados e capturas por tela ainda faltam.
 - Proxima etapa prevista: aguardar revisao do usuario. `replica-backend` nao foi iniciada.
+
+## Checkpoint da etapa 5
+
+- Skill principal executada: `replica-backend`. As 11 instruções globais foram consultadas conforme o registro das etapas; nesta etapa somente `replica-backend` foi executada. `replica-test` e skills posteriores continuam pendentes.
+- Banco: CLI Supabase e Docker local instalados/usados; migrations versionadas em `supabase/migrations/`; `npx supabase db reset` aplicou schema base + hardening + buckets/policies privados + limite atômico de mídia. Confirmadas 30 tabelas públicas/30 com RLS, PostGIS e `auth.uid()`, quatro buckets privados e nove policies em `storage.objects`.
+- Autenticação real local: signup cliente/profissional, confirmação por email, login, logout global, recuperação/atualização e callback PKCE. Admin não é selecionável no cadastro; operações admin existentes exigem papel ativo persistido.
+- APIs implementadas: auth/callback, categorias/cidades, criar/listar pedido, anexos privados, oportunidades, carteira, desbloqueio de contato e ajuste admin idempotente/auditado. O frontend conectado limita-se principalmente à autenticação; as outras telas ainda não consomem as APIs.
+- Verificações locais: isolamento entre clientes; profissional sem desbloqueio sem anexos; seis uploads paralelos resultaram em cinco aceitos e um 409; links assinados acessíveis ao titular. Testes anteriores de concorrência/idempotência financeira registrados em `backend.md`.
+- `npm run typecheck`, `npm run lint`, `npm test` (14 testes), `npm run build`, `npm audit --omit=dev` e `git diff --check` passaram na validação. `npx supabase db lint` apontou limitações/erros em funções instaladas do PostGIS, não resolvidos; reset confirma aplicação das migrations próprias. Não declarar aprovação abrangente de segurança.
+- Skills executadas ao longo do projeto: `replica-recon`, `replica-architect`, `replica-design`, `replica-build` (etapas anteriores) e `replica-backend` (etapa atual). Consultadas mas ainda não executadas: `replica-test`, `replica-diff`, `replica-entrepreneur`, `replica-brand`, `replica-launch`, `replica-deploy`.
+- Pendências materiais: integrar UI com solicitações/mídia/oportunidades/carteira/admin; matching e processamento da outbox; propostas/chat/notificações; pagamentos/webhook/reconciliação; CRUD administrativo completo; exclusão/exportação LGPD; rate limiting e configuração operacional de produção. Detalhes em `backend.md`, `api.md` e `security.md`.
+- Ambiente remoto, pagamentos, contratação de serviços, deploy e push não foram usados. Nenhuma credencial real foi solicitada ou criada. Dados de teste locais serão eliminados no reset final.
+- Próxima etapa: revisão do usuário; não iniciar `replica-test` sem autorização posterior.

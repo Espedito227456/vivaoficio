@@ -41,7 +41,7 @@ Valores monetarios sao inteiros em centavos e moeda ISO (`BRL`); quantidades de 
 
 O acesso publico a reviews recebe apenas `id`, profissional, nota, comentario e data; identificadores de autor/pedido e campos de moderacao nao sao concedidos. Os papeis Auth devem existir no Supabase, e a extensao PostGIS deve estar disponivel no schema `extensions`.
 
-Validacao da etapa: contagem estatica confirma 30 tabelas com RLS habilitado e 34 grupos de rotas. O schema ainda nao foi executado: `psql` e Supabase CLI nao estao instalados, portanto a compilacao PostgreSQL e o teste real de politicas precisam ocorrer em ambiente local/staging Supabase antes de implementar operacoes sensiveis.
+Validacao atualizada na etapa 5: migrations aplicadas em Supabase local via `npx supabase db reset`; 30 tabelas publicas com RLS, PostGIS e `auth.uid()` confirmados. O lint do banco reporta incompatibilidades nas funcoes da extensao PostGIS em `extensions`; politicas e fluxos selecionados foram testados localmente. A implementacao e parcial, sem validação remota ou aprovação de segurança abrangente; ver `backend.md` e `security.md`.
 
 ### Regras de acesso essenciais
 

@@ -260,7 +260,7 @@ function ScreenForm({
           <Button className="w-full sm:w-auto" disabled={isSubmitting} type="submit">
             {isSubmitting ? "Validando…" : screen.submitLabel ?? "Validar formulário"}
           </Button>
-          {screen.kind === "auth" ? <p className="text-xs leading-5 text-muted">Demonstração local: nenhum dado será enviado ou armazenado.</p> : null}
+          {screen.kind === "auth" ? <p className="text-xs leading-5 text-muted">A autenticação é feita pelo servidor; cadastros exigem confirmação de email.</p> : null}
         </div>
       </form>
       {screen.kind === "wizard" && screen.id === "C08" ? (
@@ -578,13 +578,64 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
     setStatus(files.length ? `${files.length} arquivo(s) selecionado(s) apenas nesta sessão.` : "");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = validateFields(screen.fields ?? [], values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       setStatus("Revise os campos destacados.");
       requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
+      return;
+    }
+
+    if (screen.kind === "auth") {
+      setIsSubmitting(true);
+      setStatus("");
+
+      const isSignup = screen.id === "C02" || screen.id === "P01";
+      const isLogin = screen.id === "C03" || screen.id === "P02";
+      const endpoint = isSignup
+        ? "/api/auth/signup"
+        : isLogin
+          ? "/api/auth/login"
+          : "/api/auth/password-reset";
+      const body = isSignup
+        ? {
+          accountType: screen.id === "P01" ? "professional" : "customer",
+          displayName: values.name ?? values.businessName,
+          businessName: values.businessName,
+          email: values.email,
+          phone: values.phone,
+          password: values.password
+        }
+        : isLogin
+          ? {
+            accountType: screen.id === "P02" ? "professional" : "customer",
+            email: values.email,
+            password: values.password
+          }
+          : { email: values.email };
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const result = await response.json() as { error?: string; message?: string; redirectTo?: string };
+
+        if (!response.ok) throw new Error(result.error ?? "Não foi possível concluir a solicitação.");
+        if (isLogin) {
+          router.replace(result.redirectTo ?? "/entrar");
+          router.refresh();
+          return;
+        }
+        setStatus(result.message ?? "Solicitação concluída.");
+      } catch (submissionError) {
+        setStatus(submissionError instanceof Error ? submissionError.message : "Não foi possível concluir a solicitação.");
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
@@ -609,8 +660,6 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
       }]);
       setValues((current) => ({ ...current, categoryName: "" }));
       setStatus("Categoria adicionada apenas à demonstração; nada foi salvo no servidor.");
-    } else if (screen.kind === "auth") {
-      setStatus("Validação local concluída. Nenhuma conta foi criada e nenhum dado foi enviado.");
     } else {
       setStatus("Validação local concluída. Esta alteração não foi persistida.");
     }
