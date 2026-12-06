@@ -664,6 +664,15 @@ begin
   )
   on conflict (idempotency_key) do nothing;
 
+  insert into public.audit_logs (actor_profile_id, action, entity_type, entity_id, metadata)
+  values (
+    v_profile_id,
+    'opportunity.unlocked',
+    'opportunity_match',
+    p_match_id,
+    jsonb_build_object('professional_profile_id', v_profile_id, 'request_id', v_request_id, 'credits_spent', v_cost)
+  );
+
   return query select v_unlock_id, v_balance;
 end;
 $$;
