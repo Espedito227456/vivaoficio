@@ -19,7 +19,7 @@ interface Proposal {
   professional_verification: "pending" | "verified" | "rejected";
 }
 
-export function PropostasPage() {
+export default function PropostasPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
