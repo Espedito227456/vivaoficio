@@ -1,3 +1,8 @@
+import sharp from "sharp";
+
+const maxImageSize = 8 * 1024 * 1024;
+const maxInputPixels = 40_000_000;
+
 export function detectRequestImageType(bytes: Uint8Array) {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { mimeType: "image/jpeg", extension: "jpg" };
@@ -23,4 +28,38 @@ export function detectRequestImageType(bytes: Uint8Array) {
     return { mimeType: "image/webp", extension: "webp" };
   }
   return null;
+}
+
+export async function validateAndNormalizeRequestImage(
+  bytes: Uint8Array,
+  declaredMimeType: string
+) {
+  const detected = detectRequestImageType(bytes);
+  if (!detected || detected.mimeType !== declaredMimeType) return null;
+
+  try {
+    const imageOptions = { failOn: "error" as const, limitInputPixels: maxInputPixels };
+    const format = detected.mimeType === "image/jpeg"
+      ? "jpeg"
+      : detected.mimeType === "image/png"
+        ? "png"
+        : "webp";
+    const metadata = await sharp(bytes, imageOptions).metadata();
+    if (metadata.format !== format) return null;
+
+    const normalized = await sharp(bytes, imageOptions)
+      .rotate()
+      .toFormat(format)
+      .toBuffer();
+
+    if (normalized.length < 1 || normalized.length > maxImageSize) return null;
+
+    return {
+      mimeType: detected.mimeType,
+      extension: detected.extension,
+      bytes: normalized
+    };
+  } catch {
+    return null;
+  }
 }

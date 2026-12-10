@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { z } from "zod";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { detectRequestImageType } from "@/lib/storage/image";
+import { validateAndNormalizeRequestImage } from "@/lib/storage/image";
 
 const requestIdSchema = z.uuid();
 const maxImageSize = 8 * 1024 * 1024;
+const maxMultipartOverhead = 65536;
 const signedUrlLifetimeSeconds = 60;
 
 async function getCustomerRequest(
@@ -114,6 +116,74 @@ async function checkRateLimit(
   return { allowed: true, count: (count ?? 0) };
 }
 
+function getErrorCode(error: unknown) {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    return String(error.code).slice(0, 40);
+  }
+  return "unknown";
+}
+
+function logUploadFailure(operation: string, error: unknown) {
+  console.error(`Request media ${operation} failed`, { code: getErrorCode(error) });
+}
+
+async function readBoundedBody(request: Request, maxBytes: number) {
+  if (!request.body) return null;
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
+async function cancelReservation(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  reservationId: string
+) {
+  try {
+    const { error } = await admin.rpc("cancel_request_media_upload", {
+      p_reservation_id: reservationId
+    });
+    if (error) logUploadFailure("reservation cancellation", error);
+  } catch (error) {
+    logUploadFailure("reservation cancellation", error);
+  }
+}
+
+async function removeReservedObject(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  storagePath: string
+) {
+  try {
+    const { error } = await admin.storage.from("request-media").remove([storagePath]);
+    if (error) logUploadFailure("storage compensation", error);
+  } catch (error) {
+    logUploadFailure("storage compensation", error);
+  }
+}
+
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
@@ -146,14 +216,25 @@ export async function POST(
   }
 
   const contentLengthHeader = request.headers.get("content-length");
-  const contentLength = contentLengthHeader ? Number(contentLengthHeader) : Number.NaN;
-  if (!Number.isFinite(contentLength) || contentLength > maxImageSize + 65536) {
+  const contentLength = contentLengthHeader ? Number(contentLengthHeader) : null;
+  if (contentLength !== null && (!Number.isFinite(contentLength) || contentLength > maxImageSize + maxMultipartOverhead)) {
     return Response.json({ error: "O envio excede o limite de tamanho permitido." }, { status: 413 });
+  }
+
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
+    return Response.json({ error: "Envie uma imagem no formato de formulário multipart." }, { status: 400 });
   }
 
   let formData: FormData;
   try {
-    formData = await request.formData();
+    const boundedBody = await readBoundedBody(request, maxImageSize + maxMultipartOverhead);
+    if (!boundedBody) {
+      return Response.json({ error: "O envio excede o limite de tamanho permitido." }, { status: 413 });
+    }
+    formData = await new Response(boundedBody, {
+      headers: { "content-type": contentType }
+    }).formData();
   } catch {
     return Response.json({ error: "Envie uma imagem no formato de formulário multipart." }, { status: 400 });
   }
@@ -166,54 +247,153 @@ export async function POST(
     return Response.json({ error: "A imagem deve ter até 8 MB." }, { status: 413 });
   }
 
-  const detected = detectRequestImageType(new Uint8Array(await value.arrayBuffer()));
-  if (!detected || detected.mimeType !== value.type) {
+  const image = await validateAndNormalizeRequestImage(
+    new Uint8Array(await value.arrayBuffer()),
+    value.type
+  );
+  if (!image) {
     return Response.json({ error: "Use uma imagem JPEG, PNG ou WEBP válida." }, { status: 415 });
   }
 
-  const { count, error: countError } = await supabase
-    .from("request_media")
-    .select("id", { count: "exact", head: true })
-    .eq("request_id", id);
-
-  if (countError) {
-    return Response.json({ error: "Não foi possível verificar o limite de imagens." }, { status: 503 });
-  }
-  if ((count ?? 0) >= 5) {
-    return Response.json({ error: "Cada solicitação pode conter até cinco imagens." }, { status: 409 });
+  const contentSha256 = createHash("sha256").update(image.bytes).digest("hex");
+  const requestedIdempotencyKey = request.headers.get("idempotency-key")?.trim();
+  if (requestedIdempotencyKey && !/^[A-Za-z0-9._:-]{16,128}$/.test(requestedIdempotencyKey)) {
+    return Response.json({ error: "A chave de idempotência é inválida." }, { status: 400 });
   }
 
-  const path = `${access.profile.id}/${id}/${randomUUID()}.${detected.extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from("request-media")
-    .upload(path, value, { contentType: detected.mimeType, upsert: false });
+  const idempotencyKey = requestedIdempotencyKey
+    ?? createHash("sha256")
+      .update(`${access.profile.id}:${id}:${contentSha256}`)
+      .digest("hex");
+
+  let admin: ReturnType<typeof createSupabaseAdminClient>;
+  try {
+    admin = createSupabaseAdminClient();
+  } catch (error) {
+    logUploadFailure("admin client configuration", error);
+    return Response.json({ error: "O serviço de armazenamento não está configurado." }, { status: 503 });
+  }
+
+  const { data: reservations, error: reservationError } = await supabase.rpc(
+    "reserve_request_media_upload",
+    {
+      p_request_id: id,
+      p_idempotency_key: idempotencyKey,
+      p_media_type: image.mimeType,
+      p_byte_size: image.bytes.byteLength,
+      p_content_sha256: contentSha256
+    }
+  );
+
+  if (reservationError) {
+    const status = reservationError.code === "23505" || /limit|idempotency|unavailable|active|owner|status/i.test(reservationError.message)
+      ? 409
+      : 503;
+    return Response.json({ error: "Não foi possível reservar o envio da imagem." }, { status });
+  }
+
+  const reservation = reservations?.[0];
+  if (!reservation || !["pending", "completed"].includes(reservation.status)) {
+    return Response.json({ error: "A reserva de envio retornou um estado inválido." }, { status: 503 });
+  }
+
+  const expectedPath = `${access.profile.id}/${id}/${reservation.reservation_id}.${image.extension}`;
+  if (reservation.storage_path !== expectedPath) {
+    if (reservation.status === "pending") {
+      await cancelReservation(admin, reservation.reservation_id);
+    }
+    return Response.json({ error: "A reserva de envio retornou um caminho inválido." }, { status: 503 });
+  }
+
+  if (reservation.status === "completed") {
+    const { data: media, error } = await supabase
+      .from("request_media")
+      .select("id")
+      .eq("storage_path", reservation.storage_path)
+      .maybeSingle();
+    if (error || !media) {
+      logUploadFailure("idempotent media lookup", error);
+      return Response.json({ error: "Não foi possível recuperar o envio já concluído." }, { status: 503 });
+    }
+    return Response.json({ id: media.id, reused: true });
+  }
+
+  const fileBytes = Buffer.from(image.bytes);
+  let uploadError: unknown = null;
+  try {
+    const result = await admin.storage
+      .from("request-media")
+      .upload(reservation.storage_path, fileBytes, {
+        contentType: image.mimeType,
+        upsert: false
+      });
+    uploadError = result.error;
+  } catch (error) {
+    uploadError = error;
+  }
 
   if (uploadError) {
-    return Response.json({ error: "O arquivo não pôde ser armazenado de forma privada." }, { status: 403 });
+    let existingObject: Blob | null = null;
+    let downloadError: unknown = null;
+    try {
+      const result = await admin.storage
+        .from("request-media")
+        .download(reservation.storage_path);
+      existingObject = result.data;
+      downloadError = result.error;
+    } catch (error) {
+      downloadError = error;
+    }
+
+    if (!downloadError && existingObject) {
+      const existingBytes = Buffer.from(await existingObject.arrayBuffer());
+      const existingHash = createHash("sha256").update(existingBytes).digest("hex");
+      if (existingHash !== contentSha256) {
+        await removeReservedObject(admin, reservation.storage_path);
+        await cancelReservation(admin, reservation.reservation_id);
+        return Response.json({ error: "Já existe um objeto incompatível com esta reserva." }, { status: 409 });
+      }
+    } else {
+      logUploadFailure("storage upload", uploadError);
+      if (downloadError) logUploadFailure("storage retry lookup", downloadError);
+      await removeReservedObject(admin, reservation.storage_path);
+      await cancelReservation(admin, reservation.reservation_id);
+      return Response.json({ error: "O arquivo não pôde ser armazenado de forma privada." }, { status: 503 });
+    }
   }
 
-  const { data: media, error: insertError } = await supabase
-    .from("request_media")
-    .insert({
-      request_id: id,
-      uploader_profile_id: access.profile.id,
-      storage_path: path,
-      media_type: detected.mimeType,
-      byte_size: value.size
-    })
-    .select("id")
-    .single();
-
-  if (insertError) {
-    const { error: cleanupError } = await supabase.storage.from("request-media").remove([path]);
-    if (cleanupError) {
-      console.error("Unable to clean up an unregistered request image", { code: cleanupError.name });
-    }
-    if (insertError.code === "23514") {
-      return Response.json({ error: "Cada solicitação pode conter até cinco imagens em andamento." }, { status: 409 });
-    }
-    return Response.json({ error: "O arquivo foi enviado, mas seu registro não foi salvo." }, { status: 503 });
+  let mediaId: string | null = null;
+  let confirmationError: unknown = null;
+  try {
+    const result = await admin.rpc("confirm_request_media_upload", {
+      p_reservation_id: reservation.reservation_id,
+      p_storage_path: reservation.storage_path,
+      p_media_type: image.mimeType,
+      p_byte_size: image.bytes.byteLength,
+      p_content_sha256: contentSha256
+    });
+    mediaId = result.data;
+    confirmationError = result.error;
+  } catch (error) {
+    confirmationError = error;
   }
 
-  return Response.json({ id: media.id }, { status: 201 });
+  if (confirmationError || !mediaId) {
+    if (confirmationError) logUploadFailure("reservation confirmation", confirmationError);
+    const { data: committedMedia, error: lookupError } = await supabase
+      .from("request_media")
+      .select("id")
+      .eq("storage_path", reservation.storage_path)
+      .maybeSingle();
+    if (!lookupError && committedMedia) {
+      return Response.json({ id: committedMedia.id, reused: true });
+    }
+
+    if (lookupError) logUploadFailure("confirmation recovery lookup", lookupError);
+    await removeReservedObject(admin, reservation.storage_path);
+    await cancelReservation(admin, reservation.reservation_id);
+    return Response.json({ error: "O envio não foi confirmado." }, { status: 503 });
+  }
+
+  return Response.json({ id: mediaId, reused: false }, { status: 201 });
 }
