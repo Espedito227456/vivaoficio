@@ -20,7 +20,7 @@ interface Opportunity {
   status: string;
 }
 
-export function OportunidadesPage() {
+export default function OportunidadesPage() {
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
