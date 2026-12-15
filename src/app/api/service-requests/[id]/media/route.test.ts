@@ -70,15 +70,6 @@ function installSupabaseMocks() {
           })
         };
       }
-      if (table === "rate_limit_logs") {
-        const query = {
-          select: () => query,
-          eq: () => query,
-          gt: async () => ({ count: 0, error: null }),
-          insert: async () => ({ error: null })
-        };
-        return query;
-      }
       if (table === "request_media") {
         return {
           select: () => ({
@@ -360,6 +351,31 @@ describe("request media upload API", () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ id: mediaId, reused: true });
+    expect(state.uploadCalls).toHaveLength(0);
+  });
+
+  it("returns 429 when the database rate limit rejects the reservation", async () => {
+    state.reserveError = { code: "54000", message: "rate_limit_exceeded" };
+    installSupabaseMocks();
+
+    const response = await invokePost(await makeRequest(validPng));
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      error: "Limite de uploads excedido. Tente novamente em alguns minutos."
+    });
+    expect(state.uploadCalls).toHaveLength(0);
+  });
+
+  it("returns 429 consistently for simultaneous uploads over the limit", async () => {
+    state.reserveError = { code: "54000", message: "rate_limit_exceeded" };
+    installSupabaseMocks();
+
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, async () => invokePost(await makeRequest(validPng)))
+    );
+
+    expect(responses.map((response) => response.status)).toEqual([429, 429, 429, 429, 429]);
     expect(state.uploadCalls).toHaveLength(0);
   });
 });

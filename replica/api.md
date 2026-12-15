@@ -23,11 +23,13 @@ Estas são as Route Handlers presentes no código; a tabela da [arquitetura](./a
 | `GET` | `/api/pro/wallet` | profissional ativo | Carteira/extrato próprios |
 | `POST` | `/api/admin/credits/adjustments` | admin ativo | Ajuste com justificativa, chave idempotente, ledger e auditoria |
 
+Matching/distribuição não é rota HTTP: a geração é função SQL executável apenas por `service_role`, disparada pelo job `npm run matching:worker` a partir da outbox (`request.published`). Detalhes em [backend.md](./backend.md).
+
 Erros de validação são respostas 4xx; erros de serviço não são convertidos em sucesso. Nenhuma rota aceita saldo ou confirmação de pagamento fornecida pelo navegador.
 
 ## Ainda não implementadas
 
-Busca pública de profissionais, detalhes completos de pedido, matching/outbox, CRUD de perfil/especialidades/área, propostas, seleção de proposta, chat e mensagens, conclusão/avaliações, notificações, denúncias/moderação completa, CRUD/admin de categorias e relatórios, checkout, webhook, reconciliação, jobs e exclusão/exportação LGPD.
+Busca pública de profissionais, detalhes completos de pedido, CRUD de perfil/especialidades/área, propostas, seleção de proposta, chat e mensagens, conclusão/avaliações, notificações, denúncias/moderação completa, CRUD/admin de categorias e relatórios, checkout, webhook, reconciliação, jobs e exclusão/exportação LGPD.
 
 ## Contratos e uso
 

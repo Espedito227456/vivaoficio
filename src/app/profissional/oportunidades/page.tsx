@@ -146,7 +146,7 @@ export default function OportunidadesPage() {
               </div>
 
               <Button
-                onClick={() => handleUnlockContact(opp.request_id, opp.id)}
+                onClick={() => handleUnlockContact(opp.id)}
                 className="w-full mt-2 min-h-11"
               >
                 Desbloquear contato ({opp.credits_cost ?? 2} créditos)
@@ -159,19 +159,15 @@ export default function OportunidadesPage() {
   );
 }
 
-async function handleUnlockContact(requestId: string, matchId: string) {
-  const supabase = useSupabase();
-  const { data: userData } = await supabase.auth.getUser();
-
-  if (!userData?.user) return;
-
+async function handleUnlockContact(matchId: string) {
   try {
-    const { error } = await supabase.rpc("unlock_opportunity", {
-      p_match_id: matchId
+    const response = await fetch(`/api/pro/opportunities/${matchId}/unlock`, {
+      method: "POST"
     });
+    const data = await response.json().catch(() => null);
 
-    if (error) {
-      alert("Não foi possível desbloquear: " + error.message);
+    if (!response.ok) {
+      alert("Não foi possível desbloquear: " + (data?.error ?? "tente novamente."));
       return;
     }
 

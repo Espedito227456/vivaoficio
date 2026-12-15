@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateAndNormalizeRequestImage } from "@/lib/storage/image";
+import { isRateLimitExceededError } from "@/lib/rate-limit";
 
 const requestIdSchema = z.uuid();
 const maxImageSize = 8 * 1024 * 1024;
@@ -85,35 +86,6 @@ export async function GET(
       signedUrl: signedUrls[index]?.signedUrl ?? null
     }))
   });
-}
-
-async function checkRateLimit(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  profileId: string,
-  endpoint: string
-) {
-  const now = new Date();
-  // Window: 5 minutes (300000 ms)
-  const fiveMinAgo = new Date(now.getTime() - 300000);
-
-  const { count, error } = await supabase
-    .from("rate_limit_logs")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId)
-    .eq("endpoint", endpoint)
-    .gt("created_at", fiveMinAgo.toISOString());
-
-  if (error) {
-    console.error("Rate limit check error:", error);
-    return { allowed: true, count: 0 }; // Allow on error
-  }
-
-  const LIMIT = 10; // 10 uploads per 5 minutes per user
-  if ((count ?? 0) >= LIMIT) {
-    return { allowed: false, count: count ?? 0 };
-  }
-
-  return { allowed: true, count: (count ?? 0) };
 }
 
 function getErrorCode(error: unknown) {
@@ -199,22 +171,6 @@ export async function POST(
     return Response.json({ error: access.error }, { status: access.status });
   }
 
-  // Rate limit check
-  const rateLimit = await checkRateLimit(supabase, access.profile.id, "upload_request_media");
-  if (!rateLimit.allowed) {
-    return Response.json({ error: "Limite de uploads excedido. Tente novamente em alguns minutos." }, { status: 429 });
-  }
-
-  // Log the rate limit attempt (best-effort; failure does not block the operation)
-  try {
-    await supabase.from("rate_limit_logs").insert({
-      profile_id: access.profile.id,
-      endpoint: "upload_request_media"
-    })
-  } catch {
-    // logging failure is non-fatal; execution continues
-  }
-
   const contentLengthHeader = request.headers.get("content-length");
   const contentLength = contentLengthHeader ? Number(contentLengthHeader) : null;
   if (contentLength !== null && (!Number.isFinite(contentLength) || contentLength > maxImageSize + maxMultipartOverhead)) {
@@ -285,6 +241,9 @@ export async function POST(
     }
   );
 
+  if (isRateLimitExceededError(reservationError)) {
+    return Response.json({ error: "Limite de uploads excedido. Tente novamente em alguns minutos." }, { status: 429 });
+  }
   if (reservationError) {
     const status = reservationError.code === "23505" || /limit|idempotency|unavailable|active|owner|status/i.test(reservationError.message)
       ? 409

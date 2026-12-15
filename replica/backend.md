@@ -31,11 +31,23 @@ Consulte [api.md](./api.md) para métodos, autenticação e limitações. Rotas 
 ## Limitações e próximos passos
 
 - A integração de interface está limitada a cadastro/login/recuperação. A maioria das páginas ainda usa dados e interações demonstrativos; solicitações, mídia, oportunidades, carteira e admin não estão conectados às APIs nas telas.
-- Matching/distribuição da outbox, propostas, conversas/chat, notificações, relatórios e operações administrativas completas ainda não estão implementados.
+- Propostas, conversas/chat, notificações, relatórios e operações administrativas completas ainda não estão implementados.
 - Pagamentos e webhooks assinados não estão implementados. Compras não são marcadas como pagas nem geram créditos.
 - A exclusão/portabilidade LGPD, rate limits próprios por endpoint, notificações externas, jobs/retries e reconciliação não estão concluídos. A proteção Auth do Supabase tem seus limites locais configurados, mas isso não substitui proteção de produção.
 - Não há backup remoto para verificar. Configurar e confirmar política de backup no projeto hospedado antes de produção.
 - Antes da próxima fase, integrar progressivamente as telas, completar o fluxo vertical pedido→matching→proposta→conclusão, e então executar a skill `replica-test` com casos de regressão e abuso entre perfis.
+
+## Matching e distribuição de oportunidades (consolidação local)
+
+Implementado localmente, **não aplicado em nenhum ambiente remoto** e sem deploy:
+
+- Função canônica `public.generate_opportunity_matches(p_request_id, p_max_professionals default 5)`: custo exclusivamente de `credit_pricing_rules` (especificidade subcategoria+cidade > categoria+cidade > subcategoria > categoria > cidade > global; depois `priority`); sem regra ativa aplicável, nenhuma oportunidade é gerada. O custo é copiado para o match e não muda depois.
+- Elegíveis: profissional ativo, verificação não rejeitada (verificados primeiro, pendentes participam), categoria/subcategoria compatível, área ativa e distância real PostGIS (`extensions.st_dwithin`/`st_distance`) dentro do raio. Limite inicial de 5 profissionais por pedido, configurável no job (`MATCHING_MAX_PROFESSIONALS_PER_REQUEST`, 1..100).
+- Idempotência: lock por pedido + `unique(request_id, professional_profile_id)` + `ON CONFLICT DO NOTHING`; matches existentes nunca são atualizados pela geração (unlocked/expired/withdrawn não ressuscitam). Expiração é `update status='expired'`, preservando histórico.
+- Outbox: `process_matching_outbox` reivindica eventos `request.published` com `FOR UPDATE SKIP LOCKED`, tentativas com teto de 5, backoff exponencial (teto de 60 min) e recuperação de eventos presos em `processing` há mais de 10 min. `sweep_open_requests_for_matching` reprocessa pedidos abertos sem matches (ex.: regra de preço criada depois). Todas as funções de geração/processamento são executáveis apenas por `service_role`; a consulta oficial do profissional continua `list_my_opportunities`.
+- Job sem serviço pago: `npm run matching:worker` (`scripts/matching-worker.mjs`), agendável por cron/systemd timer do próprio servidor, ex. a cada minuto. Variáveis: `SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (só no ambiente do job), `MATCHING_MAX_PROFESSIONALS_PER_REQUEST`, `MATCHING_BATCH_SIZE`. Ordem: expirar, processar outbox, sweep.
+- Histórico de migrations: a migration `20261209220000_matching_and_opportunities.sql`, originalmente inválida, foi corrigida no lugar mantendo nome/versão; a corretiva idempotente `20261215193000_matching_hardening.sql` reaplica o mesmo estado final. Sem presumir o estado de bancos remotos: se a original nunca foi aplicada, a corretiva é no-op seguro; se uma versão antiga foi aplicada manualmente em parte, a corretiva remove as funções inseguras e converge; se já consta aplicada, a corretiva ainda garante o estado final. Tipos órfãos `match_source`/`match_status`, se existirem, são deixados intactos.
+- Limitação: o SQL novo ainda não foi executado em Postgres/Supabase real neste ambiente (sem `psql`/Docker disponíveis); a validação atual é estrutural (testes Vitest) e deve ser confirmada em ambiente local de banco antes de qualquer aplicação.
 
 ## Lista de segurança
 
