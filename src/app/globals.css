@@ -20,6 +20,23 @@ body {
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
+  transition:
+    background-color var(--motion-base) var(--motion-ease),
+    color var(--motion-base) var(--motion-ease);
+}
+
+/* Botao de tema: lua no tema claro, sol no escuro, decidido pelo CSS a
+   partir de data-theme para nao piscar nem divergir na hidratacao. */
+.theme-icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] .theme-icon-sun {
+  display: inline-flex;
+}
+
+[data-theme="dark"] .theme-icon-moon {
+  display: none;
 }
 
 button,

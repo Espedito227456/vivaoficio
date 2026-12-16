@@ -1,6 +1,7 @@
 "use client";
 
-import { BriefcaseBusiness, House } from "lucide-react";
+import { faBriefcase, faHouse } from "@fortawesome/free-solid-svg-icons";
+import { FaIcon, type IconDefinition } from "@/components/ui/icon";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -62,9 +63,9 @@ export function ContextSwitcher({
     }
   }
 
-  const options: { value: AccountContext; label: string; icon: typeof House }[] = [
-    { value: "customer", label: "Cliente", icon: House },
-    { value: "professional", label: "Profissional", icon: BriefcaseBusiness }
+  const options: { value: AccountContext; label: string; icon: IconDefinition }[] = [
+    { value: "customer", label: "Cliente", icon: faHouse },
+    { value: "professional", label: "Profissional", icon: faBriefcase }
   ];
 
   return (
@@ -79,12 +80,12 @@ export function ContextSwitcher({
           return (
             <button
               aria-pressed={active}
-              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${active ? "bg-accent text-on-accent" : "text-muted hover:text-text"}`}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${active ? "bg-accent text-on-accent" : "text-muted hover:text-text"}`}
               key={value}
               onClick={() => switchContext(value)}
               type="button"
             >
-              <Icon aria-hidden="true" className="size-4" />
+              <FaIcon className="size-4" icon={Icon} />
               {label}
             </button>
           );

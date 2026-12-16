@@ -1,4 +1,5 @@
-import { ArrowRight, MapPin } from "lucide-react";
+import { faArrowRight, faLocationDot } from "@fortawesome/free-solid-svg-icons";
+import { FaIcon } from "@/components/ui/icon";
 import Link from "next/link";
 import { MobileShell } from "@/components/layout/mobile-shell";
 import { ActionLink } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export default async function HomePage() {
           <div>
             <ActionLink className="w-full sm:w-auto" href={profile ? "/pedido/novo" : "/criar-conta"}>
               {profile ? "Pedir um serviço" : "Criar minha conta"}
-              <ArrowRight aria-hidden="true" className="size-4" />
+              <FaIcon className="size-4" icon={faArrowRight} />
             </ActionLink>
           </div>
         </section>
@@ -104,7 +105,7 @@ export default async function HomePage() {
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-semibold text-text"
                   key={city.id}
                 >
-                  <MapPin aria-hidden="true" className="size-4 text-accent" />
+                  <FaIcon className="size-4 text-accent" icon={faLocationDot} />
                   {city.name}/{city.state_code}
                 </li>
               ))}

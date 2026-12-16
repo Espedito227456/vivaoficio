@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowUpRight, BriefcaseBusiness, House, ShieldCheck } from "lucide-react";
+import { faArrowUpRightFromSquare, faBriefcase, faHammer, faHouse, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { FaIcon } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { LogoutButton } from "@/components/layout/logout-button";
@@ -13,9 +15,9 @@ const areaLabels = {
 };
 
 const areaLinks = [
-  { label: "Contratar serviços", href: "/", icon: House, area: "customer" },
-  { label: "Oferecer serviços", href: "/profissional", icon: BriefcaseBusiness, area: "professional" },
-  { label: "Administração", href: "/admin", icon: ShieldCheck, area: "admin" }
+  { label: "Contratar serviços", href: "/", icon: faHouse, area: "customer" },
+  { label: "Oferecer serviços", href: "/profissional", icon: faBriefcase, area: "professional" },
+  { label: "Administração", href: "/admin", icon: faShieldHalved, area: "admin" }
 ];
 
 function getNavigation(screen: ScreenDefinition) {
@@ -44,7 +46,7 @@ export function AppShell({ screen, children }: AppShellProps) {
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex min-h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6">
           <Link className="inline-flex shrink-0 items-center gap-2 rounded-md text-lg font-bold tracking-tight text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href="/">
-            <span aria-hidden="true" className="grid size-9 place-items-center rounded-md bg-accent text-sm font-bold text-on-accent">V</span>
+            <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent"><FaIcon className="size-5" icon={faHammer} /></span>
             <span>VivaOfício</span>
           </Link>
           <nav aria-label="Ambientes de demonstração" className="hidden items-center gap-1 md:flex">
@@ -55,18 +57,21 @@ export function AppShell({ screen, children }: AppShellProps) {
                 href={href}
                 key={area}
               >
-                <Icon aria-hidden="true" className="size-4" />
+                <FaIcon className="size-4" icon={Icon} />
                 {label}
               </Link>
             ))}
           </nav>
-          {requiresSession
-            ? <LogoutButton />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            {requiresSession
+              ? <LogoutButton />
             : (
               <Link className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href={screen.area === "admin" ? "/admin/entrar" : "/entrar"}>
-                Entrar <ArrowUpRight aria-hidden="true" className="size-4" />
+                Entrar <FaIcon className="size-4" icon={faArrowUpRightFromSquare} />
               </Link>
-            )}
+              )}
+          </div>
         </div>
         <nav aria-label="Acessar ambientes" className="flex gap-2 overflow-x-auto border-t border-border px-4 py-2 md:hidden">
           {areaLinks.map(({ label, href, area }) => (

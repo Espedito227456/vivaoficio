@@ -1,11 +1,14 @@
 "use client";
 
 import {
-  ClipboardList,
-  House,
-  MessageCircle,
-  UserRound
-} from "lucide-react";
+  faClipboardList,
+  faComments,
+  faHammer,
+  faHouse,
+  faUser
+} from "@fortawesome/free-solid-svg-icons";
+import { FaIcon } from "@/components/ui/icon";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,11 +20,14 @@ import { LogoutButton } from "@/components/layout/logout-button";
 // tela no conteudo e navegacao inferior simples para quem esta logado.
 // As telas de destino que ainda sao demonstracao continuam marcadas como
 // demonstracao nelas mesmas; o shell nao finge que sao reais.
+// Navegacao principal do redesign: quatro destinos, mesmos enderecos
+// reais ja existentes. Conversas e Perfil ainda levam as telas de
+// demonstracao atuais, marcadas como demonstracao nelas mesmas.
 const bottomNavigation = [
-  { label: "Início", href: "/", icon: House },
-  { label: "Pedidos", href: "/cliente/pedidos", icon: ClipboardList },
-  { label: "Conversas", href: "/conversas/demo", icon: MessageCircle },
-  { label: "Perfil", href: "/cliente/configuracoes", icon: UserRound }
+  { label: "Início", href: "/", icon: faHouse },
+  { label: "Conversas", href: "/conversas/demo", icon: faComments },
+  { label: "Meus serviços", href: "/cliente/pedidos", icon: faClipboardList },
+  { label: "Perfil", href: "/cliente/configuracoes", icon: faUser }
 ];
 
 export function MobileShell({
@@ -47,30 +53,33 @@ export function MobileShell({
           >
             <span
               aria-hidden="true"
-              className="grid size-9 place-items-center rounded-md bg-accent text-sm font-bold text-on-accent"
+              className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent"
             >
-              V
+              <FaIcon className="size-5" icon={faHammer} />
             </span>
             <span>VivaOfício</span>
           </Link>
-          {isAuthenticated ? (
-            <LogoutButton />
-          ) : (
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            {isAuthenticated ? (
+              <LogoutButton />
+            ) : (
             <nav aria-label="Acesso" className="flex items-center gap-1">
               <Link
-                className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                className="inline-flex min-h-12 items-center rounded-full px-3 text-sm font-semibold text-accent hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
                 href="/entrar"
               >
                 Entrar
               </Link>
               <Link
-                className="inline-flex min-h-11 items-center rounded-md bg-accent px-3 text-sm font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                className="inline-flex min-h-12 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
                 href="/criar-conta"
               >
                 Criar conta
               </Link>
             </nav>
-          )}
+            )}
+          </div>
         </div>
         {isAuthenticated ? (
           <div className="mx-auto w-full max-w-content px-4 pb-3 sm:px-6">
@@ -101,10 +110,15 @@ export function MobileShell({
                 <li key={href}>
                   <Link
                     aria-current={active ? "page" : undefined}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-2 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${active ? "text-accent" : "text-muted hover:text-text"}`}
+                    className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${active ? "text-accent" : "text-muted hover:text-text"}`}
                     href={href}
                   >
-                    <Icon aria-hidden="true" className="size-5" />
+                    <span
+                      aria-hidden="true"
+                      className={`grid h-8 w-14 place-items-center rounded-full ${active ? "bg-accent-soft" : ""}`}
+                    >
+                      <FaIcon className="size-5" icon={Icon} />
+                    </span>
                     {label}
                   </Link>
                 </li>

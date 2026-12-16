@@ -15,7 +15,7 @@ const toneClasses = {
 
 export function Alert({ children, tone = "info", role = "status" }: AlertProps) {
   return (
-    <div className={`rounded-md border p-4 text-sm ${toneClasses[tone]}`} role={role}>
+    <div className={`rounded-lg border p-4 text-sm ${toneClasses[tone]}`} role={role}>
       {children}
     </div>
   );

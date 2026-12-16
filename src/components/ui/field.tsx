@@ -13,7 +13,7 @@ export function Field({ field, value, error, onChange }: FieldProps) {
   const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const describedBy = [field.hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") || undefined;
-  const controlClasses = `min-h-11 w-full rounded-md border bg-surface px-3 py-2 text-sm text-text shadow-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-focus ${error ? "border-danger" : "border-input"}`;
+  const controlClasses = `min-h-12 w-full rounded-md border bg-surface px-4 py-2 text-base text-text shadow-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-focus ${error ? "border-danger" : "border-input"}`;
 
   return (
     <div className="grid gap-2">

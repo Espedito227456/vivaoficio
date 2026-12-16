@@ -4,7 +4,9 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import type { ReactNode } from "react";
+import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
+import { themeInitScript } from "@/lib/theme";
 import { RequestDraftProvider } from "@/components/providers/request-draft-provider";
 
 export const metadata: Metadata = {
@@ -17,7 +19,17 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html data-scroll-behavior="smooth" lang="pt-BR">
+    <html
+      data-scroll-behavior="smooth"
+      data-theme="light"
+      lang="pt-BR"
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Aplica o tema salvo antes da primeira pintura: sem flash e
+            sem divergencia de hidratacao. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="min-h-screen antialiased">
         <RequestDraftProvider>
           <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3" href="#main-content">

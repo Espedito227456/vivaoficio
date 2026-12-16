@@ -1,25 +1,26 @@
 "use client";
 
 import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  BriefcaseBusiness,
-  Check,
-  Clock3,
-  CreditCard,
-  FileImage,
-  House,
-  Laptop,
-  MapPin,
-  MessageCircle,
-  Palette,
-  PartyPopper,
-  Search,
-  ShieldCheck,
-  Star,
-  Wrench
-} from "lucide-react";
+  faArrowRight,
+  faArrowUpRightFromSquare,
+  faBookOpen,
+  faBriefcase,
+  faChampagneGlasses,
+  faCheck,
+  faClock,
+  faComments,
+  faCreditCard,
+  faFileImage,
+  faHouse,
+  faLaptop,
+  faLocationDot,
+  faMagnifyingGlass,
+  faPalette,
+  faScrewdriverWrench,
+  faShieldHalved,
+  faStar
+} from "@fortawesome/free-solid-svg-icons";
+import { FaIcon } from "@/components/ui/icon";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -36,12 +37,12 @@ import type { DemoRecord, ScreenDefinition } from "@/lib/screens";
 import { validateFields } from "@/lib/validation";
 
 const serviceCategories = [
-  { title: "Casa e reparos", summary: "Instalações, manutenção e melhorias", icon: House },
-  { title: "Aulas", summary: "Aprendizado para diferentes objetivos", icon: BookOpen },
-  { title: "Tecnologia", summary: "Suporte e projetos digitais", icon: Laptop },
-  { title: "Eventos", summary: "Organização, música e fotografia", icon: PartyPopper },
-  { title: "Design", summary: "Identidade, conteúdo e criação", icon: Palette },
-  { title: "Serviços locais", summary: "Conheça opções na sua região", icon: Wrench }
+  { title: "Casa e reparos", summary: "Instalações, manutenção e melhorias", icon: faHouse },
+  { title: "Aulas", summary: "Aprendizado para diferentes objetivos", icon: faBookOpen },
+  { title: "Tecnologia", summary: "Suporte e projetos digitais", icon: faLaptop },
+  { title: "Eventos", summary: "Organização, música e fotografia", icon: faChampagneGlasses },
+  { title: "Design", summary: "Identidade, conteúdo e criação", icon: faPalette },
+  { title: "Serviços locais", summary: "Conheça opções na sua região", icon: faScrewdriverWrench }
 ];
 
 function statusTone(status: string): "neutral" | "success" | "warning" | "danger" | "info" {
@@ -73,7 +74,7 @@ function RecordCard({
       {href ? (
         <div className="mt-auto pt-5">
           <ActionLink className="w-full sm:w-auto" href={href} variant="outline">
-            {actionLabel} <ArrowRight aria-hidden="true" className="size-4" />
+            {actionLabel} <FaIcon className="size-4" icon={faArrowRight} />
           </ActionLink>
         </div>
       ) : null}
@@ -97,7 +98,7 @@ function LinkActions({ screen }: { screen: ScreenDefinition }) {
     <div className="flex flex-wrap gap-3">
       {screen.links.map((link, index) => (
         <ActionLink href={link.href} key={link.href} variant={index === 0 ? "primary" : "outline"}>
-          {link.label} <ArrowUpRight aria-hidden="true" className="size-4" />
+          {link.label} <FaIcon className="size-4" icon={faArrowUpRightFromSquare} />
         </ActionLink>
       ))}
     </div>
@@ -124,7 +125,7 @@ function HomeContent() {
           </p>
           <div className="mt-7 flex flex-col gap-3 rounded-lg border border-border bg-bg p-2 sm:flex-row sm:items-center">
             <label className="sr-only" htmlFor="home-service-search">Buscar uma categoria de serviço</label>
-            <span aria-hidden="true" className="hidden pl-2 text-muted sm:block"><Search className="size-5" /></span>
+            <span aria-hidden="true" className="hidden pl-2 text-muted sm:block"><FaIcon className="size-5" icon={faMagnifyingGlass} /></span>
             <input
               className="min-h-11 min-w-0 flex-1 rounded-md border border-input bg-surface px-3 text-sm text-text outline-none focus:border-accent focus:ring-2 focus:ring-focus"
               id="home-service-search"
@@ -133,21 +134,21 @@ function HomeContent() {
               value={query}
             />
             <ActionLink className="w-full sm:w-auto" href="/servicos">
-              Explorar serviços <ArrowRight aria-hidden="true" className="size-4" />
+              Explorar serviços <FaIcon className="size-4" icon={faArrowRight} />
             </ActionLink>
           </div>
           {query ? <p aria-live="polite" className="mt-2 text-xs text-muted">{filteredCategories.length} categorias correspondem à busca.</p> : null}
         </div>
         <Card className="bg-surface-muted shadow-none">
           <div className="flex size-12 items-center justify-center rounded-lg bg-accent text-on-accent">
-            <ShieldCheck aria-hidden="true" className="size-6" />
+            <FaIcon className="size-6" icon={faShieldHalved} />
           </div>
           <h2 className="mt-5 text-xl font-bold text-text">Informação para decidir melhor</h2>
           <p className="mt-3 text-sm leading-6 text-muted">
             Compare escopo, experiência e avaliações disponíveis. Verificações e avaliações serão explicadas com transparência.
           </p>
           <div className="mt-5 flex items-center gap-2 text-sm font-semibold text-accent">
-            <Check aria-hidden="true" className="size-4" /> Sem promessas absolutas ou avaliações inventadas
+            <FaIcon className="size-4" icon={faCheck} /> Sem promessas absolutas ou avaliações inventadas
           </div>
         </Card>
       </section>
@@ -165,7 +166,7 @@ function HomeContent() {
             {filteredCategories.map(({ title, summary, icon: Icon }) => (
               <Link className="group rounded-lg border border-border bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href="/servicos" key={title}>
                 <span className="grid size-11 place-items-center rounded-md bg-surface-muted text-accent">
-                  <Icon aria-hidden="true" className="size-5" />
+                  <FaIcon className="size-5" icon={Icon} />
                 </span>
                 <h3 className="mt-4 font-semibold text-text group-hover:text-accent">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{summary}</p>
@@ -187,7 +188,7 @@ function HomeContent() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-on-accent">Apresente suas especialidades e conheça uma área profissional demonstrativa.</p>
         </div>
         <ActionLink className="w-full bg-surface text-accent hover:bg-surface-muted sm:w-auto" href="/criar-conta" variant="outline">
-          Conhecer área profissional <ArrowRight aria-hidden="true" className="size-4" />
+          Conhecer área profissional <FaIcon className="size-4" icon={faArrowRight} />
         </ActionLink>
       </section>
     </div>
@@ -220,7 +221,7 @@ function ScreenForm({
     <Card className="mx-auto max-w-3xl">
       {screen.kind === "wizard" ? (
         <div aria-label={screen.eyebrow} className="mb-6 flex flex-wrap items-center gap-3 text-sm font-semibold text-accent">
-          <span className="grid size-9 place-items-center rounded-full bg-surface-muted"><Clock3 aria-hidden="true" className="size-4" /></span>
+          <span className="grid size-9 place-items-center rounded-full bg-surface-muted"><FaIcon className="size-4" icon={faClock} /></span>
           <span>{screen.eyebrow}</span>
         </div>
       ) : null}
@@ -230,7 +231,7 @@ function ScreenForm({
           <div className="grid gap-2" key={field.name}>
             <label className="text-sm font-semibold text-text" htmlFor={`field-${field.name}`}>{field.label}</label>
             <div className="rounded-lg border border-dashed border-input bg-bg p-5">
-              <FileImage aria-hidden="true" className="mb-3 size-6 text-accent" />
+              <FaIcon className="mb-3 size-6 text-accent" icon={faFileImage} />
               <input
                 accept={field.accept}
                 className="block min-h-11 w-full text-sm text-text file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-accent file:px-3 file:font-semibold file:text-on-accent"
@@ -243,7 +244,7 @@ function ScreenForm({
             </div>
             {selectedFiles.length ? (
               <ul aria-label="Arquivos selecionados nesta demonstração" className="space-y-2">
-                {selectedFiles.map((name) => <li className="flex items-center justify-between gap-3 rounded-md bg-surface-muted px-3 py-2 text-sm" key={name}><span className="break-all">{name}</span><Check aria-label="Selecionado" className="size-4 shrink-0 text-success" /></li>)}
+                {selectedFiles.map((name) => <li className="flex items-center justify-between gap-3 rounded-md bg-surface-muted px-3 py-2 text-sm" key={name}><span className="break-all">{name}</span><FaIcon className="size-4 shrink-0 text-success" icon={faCheck} /></li>)}
               </ul>
             ) : null}
           </div>
@@ -358,7 +359,7 @@ function ScreenBody({
         {records.length ? <div className="grid gap-4 md:grid-cols-2">{records.map((record, index) => <RecordCard key={`${record.title}-${index}`} record={record} />)}</div> : null}
         <Card className="flex flex-wrap items-center justify-between gap-4">
           <div><h2 className="font-semibold text-text">Nenhuma operação financeira está conectada</h2><p className="mt-2 text-sm text-muted">Créditos, preços e checkout permanecem desativados nesta etapa.</p></div>
-          <Button onClick={() => onDemoAction("Compra de créditos")} type="button" variant="outline"><CreditCard aria-hidden="true" className="size-4" /> Verificar disponibilidade</Button>
+          <Button onClick={() => onDemoAction("Compra de créditos")} type="button" variant="outline"><FaIcon className="size-4" icon={faCreditCard} /> Verificar disponibilidade</Button>
         </Card>
       </div>
     );
@@ -394,9 +395,9 @@ function ScreenBody({
           {records.map((record, index) => <RecordCard key={`${record.title}-${index}`} record={record} />)}
         </div>
         <Card className="h-fit bg-surface-muted shadow-none">
-          <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-full bg-accent text-on-accent"><BriefcaseBusiness aria-hidden="true" className="size-5" /></span><div><h2 className="font-semibold text-text">Perfil demonstrativo</h2><p className="text-xs text-muted">Sem dados de usuário real</p></div></div>
-          <div className="mt-5 flex items-center gap-2 text-sm text-muted"><MapPin aria-hidden="true" className="size-4" /> Região aproximada, sem endereço</div>
-          <div className="mt-3 flex items-center gap-2 text-sm text-muted"><Star aria-hidden="true" className="size-4" /> Nenhuma avaliação real</div>
+          <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-full bg-accent text-on-accent"><FaIcon className="size-5" icon={faBriefcase} /></span><div><h2 className="font-semibold text-text">Perfil demonstrativo</h2><p className="text-xs text-muted">Sem dados de usuário real</p></div></div>
+          <div className="mt-5 flex items-center gap-2 text-sm text-muted"><FaIcon className="size-4" icon={faLocationDot} /> Região aproximada, sem endereço</div>
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted"><FaIcon className="size-4" icon={faStar} /> Nenhuma avaliação real</div>
           <button className="mt-5 min-h-11 w-full rounded-md border border-border-input bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-muted" onClick={() => onDemoAction("Contato")} type="button">Solicitar contato (indisponível)</button>
         </Card>
       </div>
@@ -437,7 +438,7 @@ function DemoRequestSummary() {
   return (
     <Card className="bg-surface-muted shadow-none">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-success-surface text-success"><Check aria-hidden="true" className="size-5" /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-success-surface text-success"><FaIcon className="size-5" icon={faCheck} /></span>
         <div><h2 className="font-semibold text-text">Nenhum pedido foi publicado</h2><p className="mt-2 text-sm leading-6 text-muted">Esta confirmação demonstra apenas a interface. O backend deverá validar a conta, salvar o pedido e informar o resultado real.</p></div>
       </div>
     </Card>
@@ -464,7 +465,7 @@ function CollectionView({
         <div className="w-full sm:max-w-sm">
           <label className="grid gap-2 text-sm font-semibold text-text" htmlFor={`search-${screen.id}`}>Filtrar esta lista</label>
           <div className="relative mt-2">
-            <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <FaIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" icon={faMagnifyingGlass} />
             <input className="min-h-11 w-full rounded-md border border-input bg-surface pl-9 pr-3 text-sm text-text outline-none focus:border-accent focus:ring-2 focus:ring-focus" id={`search-${screen.id}`} onChange={(event) => setQuery(event.target.value)} placeholder="Digite para filtrar" value={query} />
           </div>
         </div>
@@ -529,7 +530,7 @@ function ChatView({ records, onDemoAction }: { records: DemoRecord[]; onDemoActi
       <form className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row" method="post" onSubmit={sendMessage}>
         <label className="sr-only" htmlFor="chat-message">Escreva uma mensagem de demonstração</label>
         <input className="min-h-11 flex-1 rounded-md border border-input bg-surface px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-focus" id="chat-message" maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Escreva uma mensagem" value={message} />
-        <Button type="submit"><MessageCircle aria-hidden="true" className="size-4" /> Adicionar localmente</Button>
+        <Button type="submit"><FaIcon className="size-4" icon={faComments} /> Adicionar localmente</Button>
       </form>
     </Card>
   );
