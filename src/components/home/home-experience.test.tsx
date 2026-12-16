@@ -53,6 +53,17 @@ describe("nova Home", () => {
     expect(screen.getByText(/nenhuma categoria/i)).toBeInTheDocument();
   });
 
+  it("chip popular busca a categoria real e limpar restaura a home", () => {
+    render(
+      <HomeExperience categories={categories} cities={[]} firstName={null} isAuthenticated={false} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Aulas" }));
+    expect(screen.getByText(/categorias para/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /limpar busca/i }));
+    expect(screen.queryByText(/categorias para/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /como funciona/i })).toBeInTheDocument();
+  });
+
   it("sem categorias do banco mostra indisponibilidade honesta", () => {
     render(
       <HomeExperience categories={[]} cities={[]} firstName={null} isAuthenticated={false} />

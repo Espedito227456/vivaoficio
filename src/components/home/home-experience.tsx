@@ -10,7 +10,8 @@ import {
   faMagnifyingGlass,
   faPenNib,
   faScrewdriverWrench,
-  faUsers
+  faUsers,
+  faXmark
 } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
@@ -111,6 +112,19 @@ export function HomeExperience({
           type="search"
           value={query}
         />
+        {query ? (
+          <button
+            aria-label="Limpar busca"
+            className="grid size-12 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            onClick={() => {
+              setQuery("");
+              setSubmitted("");
+            }}
+            type="button"
+          >
+            <FaIcon className="size-4" icon={faXmark} />
+          </button>
+        ) : null}
         <button
           className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-secondary px-5 text-base font-bold text-on-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
           type="submit"
@@ -119,6 +133,25 @@ export function HomeExperience({
           Buscar
         </button>
       </form>
+
+      {categories.length ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-muted">Populares:</span>
+          {categories.map((category) => (
+            <button
+              className="inline-flex min-h-11 items-center rounded-full border border-border-input bg-surface px-4 text-sm font-bold text-text hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+              key={category.id}
+              onClick={() => {
+                setQuery(category.name);
+                setSubmitted(category.name);
+              }}
+              type="button"
+            >
+              {category.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {results ? (
         <section aria-live="polite" className="mt-4 grid gap-3">
@@ -252,6 +285,30 @@ export function HomeExperience({
             ? "Uma pergunta por vez, sem formulário longo."
             : "Comece agora; você entra ou cria sua conta só na hora de publicar."}
         </p>
+      </section>
+
+      <section aria-labelledby="como-funciona-titulo" className="mt-6">
+        <h2 className="text-xl font-bold tracking-tight text-text" id="como-funciona-titulo">
+          Como funciona
+        </h2>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-3">
+          {[
+            ["1", "Conte o que precisa", "Responda no seu ritmo, com foto se quiser."],
+            ["2", "Receba propostas", "Profissionais da sua região enviam orçamentos grátis."],
+            ["3", "Escolha e combine", "Compare, converse e pague direto ao profissional."]
+          ].map(([step, title, text]) => (
+            <li className="rounded-3xl bg-surface p-5 shadow-card" key={step}>
+              <span
+                aria-hidden="true"
+                className="grid size-10 place-items-center rounded-full bg-sun font-black text-on-sun"
+              >
+                {step}
+              </span>
+              <p className="mt-3 font-bold text-text">{title}</p>
+              <p className="mt-1 text-sm leading-6 text-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {cities.length ? (

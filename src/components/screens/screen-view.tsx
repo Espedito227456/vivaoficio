@@ -282,23 +282,18 @@ function TableView({ screen, records, onDemoAction }: { screen: ScreenDefinition
         </div>
         <Button onClick={() => onDemoAction("Ação administrativa")} type="button" variant="outline">Ação de demonstração</Button>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[38rem] border-collapse text-left text-sm">
-          <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
-            <tr><th className="px-5 py-3 font-semibold" scope="col">Item</th><th className="px-5 py-3 font-semibold" scope="col">Contexto</th><th className="px-5 py-3 font-semibold" scope="col">Estado</th><th className="px-5 py-3 font-semibold" scope="col"><span className="sr-only">Ações</span></th></tr>
-          </thead>
-          <tbody>
-            {filtered.map((record, index) => (
-              <tr className="border-t border-border align-top" key={`${record.title}-${index}`}>
-                <th className="px-5 py-4 font-semibold text-text" scope="row">{record.title}</th>
-                <td className="px-5 py-4 text-muted">{record.subtitle}</td>
-                <td className="px-5 py-4"><Badge tone={statusTone(record.status)}>{record.status}</Badge></td>
-                <td className="px-5 py-4 text-right"><button className="min-h-10 rounded-md px-3 font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" onClick={() => onDemoAction(`A visualização de ${record.title}`)} type="button">Ver</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="divide-y divide-border">
+        {filtered.map((record, index) => (
+          <li className="flex flex-wrap items-center gap-3 px-5 py-4" key={`${record.title}-${index}`}>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-text">{record.title}</p>
+              <p className="mt-0.5 text-sm leading-6 text-muted">{record.subtitle}</p>
+            </div>
+            <Badge tone={statusTone(record.status)}>{record.status}</Badge>
+            <button className="min-h-11 rounded-full px-4 font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" onClick={() => onDemoAction(`A visualização de ${record.title}`)} type="button">Ver</button>
+          </li>
+        ))}
+      </ul>
       {screen.id.startsWith("A") ? <p className="border-t border-border px-5 py-3 text-xs leading-5 text-muted">Ações administrativas reais não estão habilitadas; esta área não possui controle de acesso.</p> : null}
     </Card>
   );
