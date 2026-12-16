@@ -75,39 +75,6 @@ export interface ScreenDefinition {
   emptyDescription?: string;
 }
 
-const customerLinks: PageLink[] = [
-  { label: "Explorar serviços", href: "/servicos" },
-  { label: "Meus pedidos", href: "/cliente/pedidos" },
-  { label: "Minha conta", href: "/cliente/configuracoes" }
-];
-
-const professionalLinks: PageLink[] = [
-  { label: "Visão geral", href: "/profissional" },
-  { label: "Oportunidades", href: "/profissional/oportunidades" },
-  { label: "Perfil", href: "/profissional/perfil" },
-  { label: "Especialidades", href: "/profissional/especialidades" },
-  { label: "Área", href: "/profissional/area" },
-  { label: "Portfólio", href: "/profissional/portfolio" },
-  { label: "Avaliações", href: "/profissional/avaliacoes" },
-  { label: "Créditos", href: "/profissional/creditos" },
-  { label: "Configurações", href: "/profissional/configuracoes" }
-];
-
-const adminLinks: PageLink[] = [
-  { label: "Visão geral", href: "/admin" },
-  { label: "Clientes", href: "/admin/clientes" },
-  { label: "Profissionais", href: "/admin/profissionais" },
-  { label: "Solicitações", href: "/admin/solicitacoes" },
-  { label: "Categorias", href: "/admin/categorias" },
-  { label: "Créditos", href: "/admin/creditos" },
-  { label: "Transações", href: "/admin/transacoes" },
-  { label: "Pagamentos", href: "/admin/pagamentos" },
-  { label: "Denúncias", href: "/admin/denuncias" },
-  { label: "Avaliações", href: "/admin/avaliacoes" },
-  { label: "Relatórios", href: "/admin/relatorios" },
-  { label: "Configurações", href: "/admin/configuracoes" }
-];
-
 export const screens: ScreenDefinition[] = [
   {
     id: "C04",
@@ -138,85 +105,6 @@ export const screens: ScreenDefinition[] = [
       { title: "Bem-estar", subtitle: "Serviços para rotina e cuidado", status: "4 especialidades" }
     ],
     links: [{ label: "Começar solicitação", href: "/pedido/novo" }]
-  },
-  {
-    id: "C06",
-    path: "/pedido/novo",
-    area: "customer",
-    title: "Vamos organizar seu pedido",
-    description: "Escolha o tipo de serviço, o contexto e quando gostaria de realizá-lo.",
-    kind: "wizard",
-    eyebrow: "Solicitação · etapa 1 de 4",
-    fields: [
-      { name: "category", label: "Qual serviço você procura?", kind: "select", required: true, options: ["Instalação elétrica", "Reparo hidráulico", "Pintura", "Montagem de móveis", "Outro"] },
-      { name: "serviceContext", label: "Onde será realizado?", kind: "select", required: true, options: ["Casa", "Apartamento", "Espaço comercial", "Outro local"] },
-      { name: "timeframe", label: "Quando precisa do serviço?", kind: "select", required: true, options: ["O quanto antes", "Nos próximos 7 dias", "Nos próximos 15 dias", "Nos próximos 30 dias", "Ainda não defini"] }
-    ],
-    submitLabel: "Continuar",
-    nextPath: "/pedido/novo/descricao"
-  },
-  {
-    id: "C07",
-    path: "/pedido/novo/descricao",
-    area: "customer",
-    title: "Conte um pouco mais",
-    description: "Uma descrição objetiva ajuda profissionais a entenderem o que você precisa.",
-    kind: "wizard",
-    eyebrow: "Solicitação · etapa 2 de 4",
-    fields: [{ name: "description", label: "Descreva o serviço", kind: "textarea", required: true, minLength: 10, maxLength: 1200, hint: "Não inclua dados pessoais ou informações de pagamento." }],
-    submitLabel: "Continuar",
-    nextPath: "/pedido/novo/fotos",
-    links: [{ label: "Voltar à etapa anterior", href: "/pedido/novo" }]
-  },
-  {
-    id: "C08",
-    path: "/pedido/novo/fotos",
-    area: "customer",
-    title: "Adicione fotos, se quiser",
-    description: "Imagens podem ajudar a explicar o serviço. Os arquivos ficam apenas nesta demonstração e não são enviados.",
-    kind: "wizard",
-    eyebrow: "Solicitação · etapa 3 de 4",
-    fields: [{ name: "photos", label: "Fotografias do serviço", kind: "file", accept: "image/jpeg,image/png,image/webp", hint: "JPG, PNG ou WEBP; até 8 MB por arquivo." }],
-    submitLabel: "Continuar",
-    nextPath: "/pedido/novo/localizacao",
-    links: [
-      { label: "Pular por enquanto", href: "/pedido/novo/localizacao" },
-      { label: "Voltar à descrição", href: "/pedido/novo/descricao" }
-    ]
-  },
-  {
-    id: "C09",
-    path: "/pedido/novo/localizacao",
-    area: "customer",
-    title: "Em qual região será o serviço?",
-    description: "Usaremos a cidade para organizar a busca. O endereço completo não é exibido em oportunidades públicas.",
-    kind: "wizard",
-    eyebrow: "Solicitação · etapa 4 de 4",
-    fields: [
-      { name: "postalCode", label: "CEP", kind: "text", required: true, minLength: 8, maxLength: 9, hint: "Digite oito números; o hífen é opcional." },
-      { name: "city", label: "Cidade", kind: "text", required: true, minLength: 2, maxLength: 100 },
-      { name: "state", label: "Estado", kind: "select", required: true, options: ["SP", "RJ", "MG", "PR", "RS", "Outro"] }
-    ],
-    submitLabel: "Continuar cadastro",
-    nextPath: "/criar-conta",
-    links: [{ label: "Voltar às fotos", href: "/pedido/novo/fotos" }]
-  },
-  {
-    id: "C10",
-    path: "/pedido/demo/confirmado",
-    area: "customer",
-    title: "Sua solicitação de demonstração está pronta",
-    description: "Nenhum pedido foi enviado. A publicação real depende da integração de backend e da confirmação da sua conta.",
-    kind: "detail",
-    eyebrow: "Demonstração",
-    records: [
-      { title: "Rascunho de serviço", subtitle: "Dados temporários desta sessão", status: "Não publicado" },
-      { title: "Próximo passo", subtitle: "Conectar autenticação e persistência segura", status: "Pendente" }
-    ],
-    links: [
-      { label: "Ver pedidos", href: "/cliente/pedidos" },
-      { label: "Voltar ao início", href: "/" }
-    ]
   },
   {
     id: "C11",
@@ -722,9 +610,6 @@ export const screens: ScreenDefinition[] = [
   }
 ];
 
-export const customerNavigation = customerLinks;
-export const professionalNavigation = professionalLinks;
-export const adminNavigation = adminLinks;
 
 export function getScreen(path: string): ScreenDefinition | undefined {
   const normalizedPath = path === "/" ? "/" : path.replace(/\/+$/, "");

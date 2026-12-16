@@ -1,5 +1,4 @@
 import { HomeExperience } from "@/components/home/home-experience";
-import { MobileShell } from "@/components/layout/mobile-shell";
 import { getPageSession } from "@/lib/auth/page-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -9,7 +8,7 @@ export const dynamic = "force-dynamic";
 // (mesmas consultas existentes). Sem catalogo conectado, profissionais
 // aparecem como estado vazio honesto dentro do componente.
 export default async function HomePage() {
-  const { context, profile } = await getPageSession();
+  const { profile } = await getPageSession();
 
   let categories: {
     id: string;
@@ -43,17 +42,11 @@ export default async function HomePage() {
   }
 
   return (
-    <MobileShell
-      context={context}
-      hasProfessionalProfile={profile?.hasProfessionalProfile ?? false}
-      isAuthenticated={Boolean(profile)}
-    >
-      <HomeExperience
+    <HomeExperience
         categories={categories}
         cities={cities}
         firstName={profile?.displayName?.trim().split(/\s+/)[0] ?? null}
         isAuthenticated={Boolean(profile)}
-      />
-    </MobileShell>
+    />
   );
 }

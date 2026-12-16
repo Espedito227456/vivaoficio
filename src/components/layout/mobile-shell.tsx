@@ -20,8 +20,9 @@ import { LogoutButton } from "@/components/layout/logout-button";
 // e tema lua/sol, navegacao inferior FLUTUANTE em pilula azul-tinta com
 // botao central coral elevado para publicar pedido. Destinos sao os
 // reais ja existentes; Conversas/Perfil/Servicos ainda levam as telas
-// atuais (demonstracao marcada nelas mesmas) e o fluxo de publicacao
-// autenticado ainda e a demonstracao existente, sem fingir publicacao.
+// atuais (demonstracao marcada nelas mesmas). O botao central abre o
+// funil real de publicacao; deslogado pode comecar e entra na hora de
+// publicar, sem perder as respostas.
 const sideNavigation = [
   { label: "Início", href: "/", icon: faHouse },
   { label: "Conversas", href: "/conversas/demo", icon: faComments },
@@ -41,12 +42,20 @@ export function MobileShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const publishHref = isAuthenticated ? "/pedido/novo" : "/entrar";
+  const publishHref = "/pedido/novo";
   const publishActive = pathname.startsWith("/pedido/novo");
 
   function navLink(item: (typeof sideNavigation)[number]) {
     const active =
-      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+      item.href === "/"
+        ? pathname === "/"
+        : item.href === "/cliente/pedidos"
+          ? pathname.startsWith("/cliente/pedidos") ||
+            pathname.startsWith("/cliente/propostas")
+          : item.href === "/cliente/configuracoes"
+            ? pathname.startsWith("/cliente/configuracoes") ||
+              pathname.startsWith("/profissional")
+            : pathname.startsWith(item.href);
     return (
       <li key={item.href}>
         <Link
@@ -123,11 +132,7 @@ export function MobileShell({
           <li className="flex justify-center">
             <Link
               aria-current={publishActive ? "page" : undefined}
-              aria-label={
-                isAuthenticated
-                  ? "Publicar pedido"
-                  : "Entrar para publicar um pedido"
-              }
+              aria-label="Publicar pedido"
               className="-mt-8 grid size-14 place-items-center rounded-full border-4 border-bg bg-secondary text-on-secondary shadow-pop focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
               href={publishHref}
             >

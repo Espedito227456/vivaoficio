@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-xl px-4 py-12 sm:px-6">
+    <section className="mx-auto w-full max-w-xl py-6">
       <p className="text-sm font-semibold text-accent">Acesso restrito</p>
       <h1 className="mt-2 text-3xl font-bold text-text">Painel administrativo</h1>
       <p className="mt-3 text-muted">Somente contas promovidas por uma operação administrativa segura podem entrar.</p>
@@ -63,6 +63,6 @@ export default function AdminLoginPage() {
           <Button disabled={isSubmitting} type="submit">{isSubmitting ? "Validando…" : "Entrar"}</Button>
         </form>
       </Card>
-    </main>
+    </section>
   );
 }

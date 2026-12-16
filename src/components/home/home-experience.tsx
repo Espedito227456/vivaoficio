@@ -63,7 +63,7 @@ export function HomeExperience({
 }) {
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState("");
-  const publishHref = isAuthenticated ? "/pedido/novo" : "/entrar";
+  const publishHref = "/pedido/novo";
 
   const results = useMemo(() => {
     const term = normalize(submitted);
@@ -141,7 +141,7 @@ export function HomeExperience({
                     </div>
                     <Link
                       className="inline-flex min-h-12 shrink-0 items-center gap-1 rounded-full bg-accent px-4 text-sm font-bold text-on-accent"
-                      href={publishHref}
+                      href={`/pedido/novo?categoria=${category.slug ?? ""}`}
                     >
                       Pedir
                       <FaIcon className="size-3.5" icon={faArrowRight} />
@@ -183,13 +183,9 @@ export function HomeExperience({
               };
               return (
                 <li className="shrink-0" key={category.id}>
-                  <button
+                  <Link
                     className="grid w-[4.5rem] justify-items-center gap-1.5 text-center text-xs font-bold text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-                    onClick={() => {
-                      setQuery(category.name);
-                      setSubmitted(category.name);
-                    }}
-                    type="button"
+                    href={`/pedido/novo?categoria=${category.slug ?? ""}`}
                   >
                     <span
                       aria-hidden="true"
@@ -198,7 +194,7 @@ export function HomeExperience({
                       <FaIcon className="size-6" icon={visual.icon} />
                     </span>
                     {category.name}
-                  </button>
+                  </Link>
                 </li>
               );
             })}
@@ -251,16 +247,11 @@ export function HomeExperience({
           Publicar um pedido
           <FaIcon className="size-4" icon={faArrowRight} />
         </Link>
-        {isAuthenticated ? (
-          <p className="mt-3 text-xs leading-5 text-nav-text">
-            O fluxo de publicação ainda está em demonstração e não grava o
-            pedido; a publicação real chega em etapa futura.
-          </p>
-        ) : (
-          <p className="mt-3 text-xs leading-5 text-nav-text">
-            Você entra ou cria sua conta antes de publicar.
-          </p>
-        )}
+        <p className="mt-3 text-xs leading-5 text-nav-text">
+          {isAuthenticated
+            ? "Uma pergunta por vez, sem formulário longo."
+            : "Comece agora; você entra ou cria sua conta só na hora de publicar."}
+        </p>
       </section>
 
       {cities.length ? (

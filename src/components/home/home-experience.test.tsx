@@ -27,12 +27,12 @@ describe("nova Home", () => {
       screen.getByRole("heading", { name: /o que você precisa resolver hoje/i })
     ).toBeInTheDocument();
     for (const category of categories) {
-      expect(screen.getByRole("button", { name: category.name })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: category.name })).toHaveAttribute("href", `/pedido/novo?categoria=${category.slug}`);
     }
     expect(screen.getByText("Profissionais perto de você")).toBeInTheDocument();
     expect(screen.getByText("O catálogo está a caminho")).toBeInTheDocument();
     expect(screen.queryByText(/★/)).not.toBeInTheDocument();
-    expect(screen.getByText(/ainda está em demonstração/i)).toBeInTheDocument();
+    expect(screen.getByText(/uma pergunta por vez/i)).toBeInTheDocument();
   });
 
   it("busca filtra categorias reais e nao simula resultado", () => {
@@ -44,7 +44,7 @@ describe("nova Home", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /buscar/i }));
     expect(screen.getByText(/categorias para/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /pedir/i })).toHaveAttribute("href", "/entrar");
+    expect(screen.getByRole("link", { name: /pedir/i })).toHaveAttribute("href", "/pedido/novo?categoria=aulas");
 
     fireEvent.change(screen.getByLabelText("Buscar serviços"), {
       target: { value: "encanador" }

@@ -58,8 +58,9 @@ describe("MobileShell — navegacao principal do redesign", () => {
       screen.getByRole("button", { name: /usar tema (escuro|claro)/i })
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    // Deslogado tambem comeca o funil real; a conta e pedida ao publicar.
     expect(
-      within(nav).getByRole("link", { name: /entrar para publicar/i })
-    ).toHaveAttribute("href", "/entrar");
+      within(nav).getByRole("link", { name: /publicar pedido/i })
+    ).toHaveAttribute("href", "/pedido/novo");
   });
 });

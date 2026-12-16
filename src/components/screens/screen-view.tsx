@@ -32,7 +32,6 @@ import { Button, ActionLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
-import { AppShell } from "@/components/layout/app-shell";
 import type { DemoRecord, ScreenDefinition } from "@/lib/screens";
 import { validateFields } from "@/lib/validation";
 
@@ -645,7 +644,19 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
     || screen.id === "A05";
 
   return (
-    <AppShell screen={screen}>
+    <section className="mx-auto grid w-full max-w-3xl gap-6">
+      <header className="grid gap-2">
+        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-warning-surface px-3 py-1 text-xs font-bold text-warning">
+          Demonstração
+        </p>
+        <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-text sm:text-4xl">
+          {screen.title}
+        </h1>
+        <p className="max-w-2xl text-base leading-7 text-muted">{screen.description}</p>
+        <p className="text-sm leading-6 text-muted">
+          Esta área ainda está em demonstração e não grava dados no servidor.
+        </p>
+      </header>
       <div className="space-y-6">
         {status ? <Alert role="status">{status}</Alert> : null}
         {screen.kind === "home" ? <HomeContent /> : null}
@@ -669,7 +680,7 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
         ) : screen.kind !== "home" ? <ScreenBody onDemoAction={onDemoAction} records={records} screen={screen} /> : null}
         <LinkActions screen={screen} />
       </div>
-    </AppShell>
+    </section>
   );
 }
 

@@ -8,6 +8,7 @@ import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
 import { themeInitScript } from "@/lib/theme";
 import { RequestDraftProvider } from "@/components/providers/request-draft-provider";
+import { SiteShell } from "@/components/layout/site-shell";
 
 export const metadata: Metadata = {
   title: {
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3" href="#main-content">
             Pular para o conteúdo
           </a>
-          {children}
+          <SiteShell>{children}</SiteShell>
         </RequestDraftProvider>
       </body>
     </html>

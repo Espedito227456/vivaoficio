@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
+import { publishDraftStorageKey } from "@/lib/publish-draft";
 
 // Formulario real de cadastro/login da conta dual. Uma porta so: nao
 // pergunta tipo de conta. method="post" no HTML e preventDefault +
@@ -65,7 +66,15 @@ export function AuthForm({ mode }: { mode: "signup" | "login" }) {
         return;
       }
 
-      router.replace(result.redirectTo ?? "/cliente/pedidos");
+      // Quem comecou um pedido deslogado volta direto a revisao do
+      // funil, com as respostas guardadas na sessao.
+      let hasPublishDraft = false;
+      try {
+        hasPublishDraft = Boolean(window.sessionStorage.getItem(publishDraftStorageKey));
+      } catch {
+        hasPublishDraft = false;
+      }
+      router.replace(hasPublishDraft ? "/pedido/novo" : result.redirectTo ?? "/cliente/pedidos");
       router.refresh();
     } catch (submissionError) {
       setError(
