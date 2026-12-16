@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { GET } from "@/app/api/cep/[cep]/route";
 
 function call(cep: string) {

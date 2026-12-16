@@ -29,12 +29,6 @@ export interface PublishCategory {
   description: string | null;
 }
 
-export interface PublishCity {
-  id: string;
-  name: string;
-  state_code: string;
-}
-
 type Timeframe =
   | "urgent"
   | "within_7_days"
@@ -47,7 +41,10 @@ interface Answers {
   description: string;
   requestedTimeframe: Timeframe | "";
   serviceContext: string;
-  cityId: string;
+  // Cidade/UF identificados pelo CEP (conferencia); a referencia a
+  // cidade catalogada e resolvida no servidor ao publicar.
+  cityName: string;
+  stateCode: string;
   postalCode: string;
   neighborhood: string;
   latitude: number | null;
@@ -60,7 +57,8 @@ const emptyAnswers: Answers = {
   description: "",
   requestedTimeframe: "",
   serviceContext: "",
-  cityId: "",
+  cityName: "",
+  stateCode: "",
   postalCode: "",
   neighborhood: "",
   latitude: null,
@@ -107,12 +105,10 @@ const photoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 // Sucesso so aparece depois da confirmacao do servidor.
 export function PublishFunnel({
   categories,
-  cities,
   isAuthenticated,
   initialCategorySlug
 }: {
   categories: PublishCategory[];
-  cities: PublishCity[];
   isAuthenticated: boolean;
   initialCategorySlug: string | null;
 }) {
@@ -183,10 +179,9 @@ export function PublishFunnel({
     () => categories.find((item) => item.id === answers.categoryId) ?? null,
     [categories, answers.categoryId]
   );
-  const city = useMemo(
-    () => cities.find((item) => item.id === answers.cityId) ?? null,
-    [cities, answers.cityId]
-  );
+  const cityLabel = answers.cityName
+    ? `${answers.cityName}/${answers.stateCode}`
+    : null;
 
   function update(patch: Partial<Answers>) {
     setAnswers((current) => ({ ...current, ...patch }));
@@ -206,12 +201,16 @@ export function PublishFunnel({
       return "Escolha quando você precisa do serviço.";
     }
     if (current === 4) {
-      if (!answers.cityId) return "Escolha a cidade do serviço.";
       if (answers.postalCode.replace(/\D/g, "").length !== 8) {
-        return "Informe o CEP com 8 números.";
+        return "Informe o CEP do local com 8 números.";
+      }
+      if (!answers.cityName || !answers.stateCode) {
+        return "Toque em Buscar CEP para identificarmos a cidade do serviço.";
       }
       if (answers.latitude === null || answers.longitude === null) {
-        return "Escolha usar sua localização ou informar o CEP para calcularmos a distância dos profissionais. Seu endereço exato não fica público.";
+        return cepLookup.status === "no-coordinates"
+          ? "Esse CEP não tem coordenadas. Use a localização do aparelho ou tente outro CEP."
+          : "Escolha usar sua localização ou informar o CEP para calcularmos a distância dos profissionais. Seu endereço exato não fica público.";
       }
     }
     return "";
@@ -221,6 +220,13 @@ export function PublishFunnel({
     const problem = validateStep(step);
     if (problem) {
       setError(problem);
+      // O aviso fica no topo; no celular, leva a pessoa ate ele para o
+      // botao nao parecer morto.
+      window.setTimeout(() => {
+        document
+          .getElementById("publish-error")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 0);
       return;
     }
     setError("");
@@ -287,35 +293,36 @@ export function PublishFunnel({
         });
         return;
       }
-      const cityLabel = result.city ?? "";
-      const stateLabel = result.state ?? "";
-      const normalize = (value: string) =>
-        value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-      const matchedCity = cities.find(
-        (item) =>
-          normalize(item.name) === normalize(cityLabel) &&
-          item.state_code === stateLabel
-      );
-      const patch: Partial<Answers> = {};
-      if (matchedCity) patch.cityId = matchedCity.id;
+      const foundCity = result.city ?? "";
+      const foundState = result.state ?? "";
+      const patch: Partial<Answers> = {
+        cityName: foundCity,
+        stateCode: foundState
+      };
       if (result.neighborhood) patch.neighborhood = result.neighborhood;
       if (
         typeof result.latitude === "number" &&
-        typeof result.longitude === "number"
+        typeof result.longitude === "number" &&
+        answers.locationSource !== "gps"
       ) {
         patch.latitude = result.latitude;
         patch.longitude = result.longitude;
         patch.locationSource = "cep";
         update(patch);
-        setCepLookup({ status: "found", city: cityLabel, state: stateLabel });
+        setCepLookup({ status: "found", city: foundCity, state: foundState });
+      } else if (answers.locationSource === "gps" && answers.latitude !== null) {
+        // Cidade identificada pelo CEP, coordenadas do aparelho: o
+        // servidor confere a coerencia entre os dois ao publicar.
+        update(patch);
+        setCepLookup({ status: "found", city: foundCity, state: foundState });
       } else {
         // CEP encontrado nao e localizacao pronta: sem coordenadas
-        // validas nao avancamos nem inventamos um ponto.
+        // validas nao inventamos um ponto; GPS continua disponivel.
         update(patch);
         setCepLookup({
           status: "no-coordinates",
-          city: cityLabel,
-          state: stateLabel
+          city: foundCity,
+          state: foundState
         });
       }
     } catch {
@@ -385,13 +392,17 @@ export function PublishFunnel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           categoryId: answers.categoryId,
-          cityId: answers.cityId,
           description: answers.description.trim(),
           requestedTimeframe: answers.requestedTimeframe,
           serviceContext: answers.serviceContext || undefined,
           postalCode: answers.postalCode,
-          latitude: answers.latitude,
-          longitude: answers.longitude,
+          locationSource: answers.locationSource || "cep",
+          // Coordenadas so viajam no caminho GPS; no caminho CEP o
+          // servidor deriva cidade e ponto da fonte confiavel.
+          latitude:
+            answers.locationSource === "gps" ? answers.latitude : undefined,
+          longitude:
+            answers.locationSource === "gps" ? answers.longitude : undefined,
           neighborhood: answers.neighborhood.trim() || undefined
         })
       });
@@ -455,7 +466,7 @@ export function PublishFunnel({
         </h1>
         <p className="text-base leading-7 text-muted">
           Seu pedido de {category?.name ?? "serviço"} em{" "}
-          {city ? `${city.name}/${city.state_code}` : "sua cidade"} já está
+          {cityLabel ?? "sua cidade"} já está
           aberto. Profissionais compatíveis serão avisados e poderão enviar
           propostas gratuitas; o tempo de resposta depende deles.
         </p>
@@ -530,9 +541,11 @@ export function PublishFunnel({
       </h1>
 
       {error ? (
-        <Alert role="alert" tone="danger">
-          {error}
-        </Alert>
+        <div id="publish-error">
+          <Alert role="alert" tone="danger">
+            {error}
+          </Alert>
+        </div>
       ) : null}
 
       {step === 0 ? (
@@ -728,10 +741,15 @@ export function PublishFunnel({
                   <FaIcon className="size-4" icon={faCheck} /> Coordenadas prontas
                 </p>
               ) : null}
+              <p className="mt-2 text-sm leading-6 text-muted">
+                O GPS dá as coordenadas; a cidade é identificada pelo CEP
+                abaixo, para conferência. Qualquer município brasileiro
+                pode ser informado.
+              </p>
             </div>
           ) : null}
 
-          {locationMethod === "cep" ? (
+          {locationMethod ? (
             <div className="grid gap-3 rounded-3xl bg-surface-muted p-4">
               <div className="grid gap-2">
                 <label className="text-base font-bold text-text" htmlFor="publish-postal-lookup">
@@ -746,12 +764,13 @@ export function PublishFunnel({
                     maxLength={9}
                     onChange={(event) => {
                       const value = event.target.value;
-                      // Trocar o CEP invalida coordenadas vindas dele.
+                      // Trocar o CEP invalida o resultado da consulta e
+                      // as coordenadas vindas dele.
+                      setCepLookup({ status: "idle" });
                       if (answers.locationSource === "cep") {
-                        update({ postalCode: value, latitude: null, longitude: null, locationSource: "" });
-                        setCepLookup({ status: "idle" });
+                        update({ postalCode: value, cityName: "", stateCode: "", latitude: null, longitude: null, locationSource: "" });
                       } else {
-                        update({ postalCode: value });
+                        update({ postalCode: value, cityName: "", stateCode: "" });
                       }
                     }}
                     placeholder="00000-000"
@@ -770,8 +789,8 @@ export function PublishFunnel({
               {cepLookup.status === "found" ? (
                 <p className="inline-flex items-center gap-2 text-sm font-bold text-success" role="status">
                   <FaIcon className="size-4" icon={faCheck} />
-                  CEP localizado: {cepLookup.city}/{cepLookup.state}. Confira a
-                  cidade e o bairro abaixo.
+                  CEP localizado: {cepLookup.city}/{cepLookup.state}. Confira
+                  o bairro abaixo e toque em Próximo.
                 </p>
               ) : null}
               {cepLookup.status === "no-coordinates" ? (
@@ -784,62 +803,6 @@ export function PublishFunnel({
               {cepLookup.status === "error" ? (
                 <Alert tone="warning">{cepLookup.message}</Alert>
               ) : null}
-            </div>
-          ) : null}
-
-          <div className="grid gap-2">
-            <span className="text-base font-bold text-text" id="publish-city-label">
-              Cidade atendida
-            </span>
-            {cities.length ? (
-              <div className="grid gap-3" role="radiogroup" aria-labelledby="publish-city-label">
-                {cities.map((item) => {
-                  const selected = answers.cityId === item.id;
-                  return (
-                    <button
-                      aria-checked={selected}
-                      className={`flex min-h-16 items-center justify-between gap-3 rounded-3xl border-2 p-4 text-left text-base font-bold text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
-                        selected
-                          ? "border-secondary bg-secondary-soft"
-                          : "border-border bg-surface hover:border-border-input"
-                      }`}
-                      key={item.id}
-                      onClick={() => update({ cityId: item.id })}
-                      role="radio"
-                      type="button"
-                    >
-                      <span className="inline-flex items-center gap-2">
-                        <FaIcon className="size-4 text-coral-text" icon={faLocationDot} />
-                        {item.name}/{item.state_code}
-                      </span>
-                      {selected ? <FaIcon className="size-5 text-coral-text" icon={faCheck} /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <Alert tone="warning">
-                As cidades atendidas não carregaram agora. Recarregue a página
-                em instantes.
-              </Alert>
-            )}
-          </div>
-
-          {locationMethod !== "cep" ? (
-            <div className="grid gap-2">
-              <label className="text-base font-bold text-text" htmlFor="publish-postal">
-                CEP do local
-              </label>
-              <input
-                autoComplete="postal-code"
-                className="min-h-14 rounded-2xl border border-border-input bg-surface px-4 text-base text-text outline-none focus:border-accent focus:ring-2 focus:ring-focus"
-                id="publish-postal"
-                inputMode="numeric"
-                maxLength={9}
-                onChange={(event) => update({ postalCode: event.target.value })}
-                placeholder="00000-000"
-                value={answers.postalCode}
-              />
             </div>
           ) : null}
 
@@ -916,7 +879,7 @@ export function PublishFunnel({
               ["Local do serviço", answers.serviceContext || "Não informado"],
               [
                 "Localização",
-                `${city ? `${city.name}/${city.state_code}` : "—"} · CEP ${answers.postalCode}${answers.neighborhood.trim() ? ` · ${answers.neighborhood.trim()}` : ""}`
+                `${cityLabel ?? "—"} · CEP ${answers.postalCode}${answers.neighborhood.trim() ? ` · ${answers.neighborhood.trim()}` : ""}`
               ],
               ["Fotos", photos.length ? `${photos.length} foto(s)` : "Nenhuma"]
             ].map(([label, value]) => (

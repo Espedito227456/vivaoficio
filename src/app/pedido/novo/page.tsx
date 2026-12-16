@@ -4,9 +4,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-// Funil real de publicacao: categorias e cidades reais do banco
-// (mesmas consultas existentes da Home). Deslogado pode comecar; a
-// conta e exigida na hora de publicar, sem perder as respostas.
+// Funil real de publicacao: categorias reais do banco. A cidade e
+// identificada pelo CEP, sem depender do catalogo de cidades.
+// Deslogado pode comecar; a conta e exigida na hora de publicar, sem
+// perder as respostas.
 export default async function NewRequestPage({
   searchParams
 }: {
@@ -20,35 +21,22 @@ export default async function NewRequestPage({
     slug: string | null;
     description: string | null;
   }[] = [];
-  let cities: { id: string; name: string; state_code: string }[] = [];
   try {
     const supabase = await createSupabaseServerClient();
-    const [categoriesResult, citiesResult] = await Promise.all([
-      supabase
-        .from("service_categories")
-        .select("id, name, slug, description")
-        .eq("active", true)
-        .order("sort_order")
-        .limit(100),
-      supabase
-        .from("cities")
-        .select("id, name, state_code")
-        .eq("active", true)
-        .order("state_code")
-        .order("name")
-        .limit(250)
-    ]);
+    const categoriesResult = await supabase
+      .from("service_categories")
+      .select("id, name, slug, description")
+      .eq("active", true)
+      .order("sort_order")
+      .limit(100);
     categories = categoriesResult.data ?? [];
-    cities = citiesResult.data ?? [];
   } catch {
     categories = [];
-    cities = [];
   }
 
   return (
     <PublishFunnel
       categories={categories}
-      cities={cities}
       initialCategorySlug={params.categoria ?? null}
       isAuthenticated={Boolean(profile)}
     />

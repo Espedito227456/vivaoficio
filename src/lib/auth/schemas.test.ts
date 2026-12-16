@@ -45,17 +45,22 @@ describe("authentication input schemas", () => {
   it("validates request coordinates and refuses non-finite values", () => {
     const request = {
       categoryId: "11111111-1111-4111-8111-111111111111",
-      cityId: "22222222-2222-4222-8222-222222222222",
       description: "Preciso instalar uma luminária na sala.",
       requestedTimeframe: "within_7_days",
       postalCode: "01310-100",
+      locationSource: "gps",
       latitude: -23.5614,
       longitude: -46.6559
     };
 
     expect(createServiceRequestSchema.safeParse(request).success).toBe(true);
+    // Sem cityId: cidade e resolvida no servidor a partir do CEP.
+    const cepOnly = { ...request, locationSource: "cep", latitude: undefined, longitude: undefined };
+    expect(createServiceRequestSchema.safeParse(cepOnly).success).toBe(true);
     expect(createServiceRequestSchema.safeParse({ ...request, latitude: Number.NaN }).success).toBe(false);
     expect(createServiceRequestSchema.safeParse({ ...request, longitude: 181 }).success).toBe(false);
+    // GPS sem coordenadas do aparelho nao passa.
+    expect(createServiceRequestSchema.safeParse({ ...request, latitude: undefined }).success).toBe(false);
   });
 
   it("uses the configured site origin rather than a request-supplied host", () => {
