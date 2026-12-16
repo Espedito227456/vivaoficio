@@ -29,10 +29,17 @@ const tailwindConfig = {
         "on-warning": "var(--color-on-warning)",
         info: "var(--color-info)",
         "on-info": "var(--color-on-info)",
-        focus: "var(--color-focus)"
+        focus: "var(--color-focus)",
+        sun: "var(--color-sun)",
+        "on-sun": "var(--color-on-sun)",
+        "coral-text": "var(--color-coral-text)",
+        "nav-bg": "var(--color-nav-bg)",
+        "nav-text": "var(--color-nav-text)",
+        "nav-active": "var(--color-nav-active)"
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
+        display: ["var(--font-display)"],
         mono: ["var(--font-mono)"]
       },
       fontSize: {

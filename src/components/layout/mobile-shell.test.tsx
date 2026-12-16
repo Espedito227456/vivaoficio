@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 afterEach(() => cleanup());
 
 describe("MobileShell — navegacao principal do redesign", () => {
-  it("mostra Início, Conversas, Meus serviços e Perfil com destinos atuais", () => {
+  it("mostra navegacao flutuante com botao central e destinos atuais", () => {
     render(
       <MobileShell
         context="customer"
@@ -26,16 +26,21 @@ describe("MobileShell — navegacao principal do redesign", () => {
     expect(links.map((link) => link.textContent)).toEqual([
       "Início",
       "Conversas",
-      "Meus serviços",
+      "",
+      "Serviços",
       "Perfil"
     ]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/conversas/demo",
+      "/pedido/novo",
       "/cliente/pedidos",
       "/cliente/configuracoes"
     ]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
+    expect(
+      within(nav).getByRole("link", { name: "Publicar pedido" })
+    ).toBeInTheDocument();
   });
 
   it("cabecalho tem botao de tema lua/sol acessivel", () => {
@@ -52,5 +57,9 @@ describe("MobileShell — navegacao principal do redesign", () => {
     expect(
       screen.getByRole("button", { name: /usar tema (escuro|claro)/i })
     ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Navegação principal" });
+    expect(
+      within(nav).getByRole("link", { name: /entrar para publicar/i })
+    ).toHaveAttribute("href", "/entrar");
   });
 });

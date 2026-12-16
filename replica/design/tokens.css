@@ -1,40 +1,47 @@
-/* VivaOficio — "Oficio com cor de bairro" (redesign Etapa 1).
+/* VivaOficio — novo conceito aprovado: azul-tinta, coral e amarelo-sol.
    Fonte unica de tokens visuais: tema claro padrao em :root e tema
    escuro em [data-theme="dark"] no <html>. Tailwind consome estas
    variaveis via replica/design/tailwind.config.ts; nenhum componente
    deve declarar cor propria fora daqui. */
 :root {
   color-scheme: light;
-  --color-bg: #f7f5f0;
+  --color-bg: #fffaf2;
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
-  --color-surface-muted: #f3ede3;
-  --color-border: #e7ddd0;
-  --color-border-input: #8a7d6b;
-  --color-text: #1c1917;
-  --color-text-muted: #57534e;
-  --color-accent: #5b21b6;
+  --color-surface-muted: #fdf0dd;
+  --color-border: #ead9c2;
+  --color-border-input: #627d98;
+  --color-text: #102a43;
+  --color-text-muted: #526d82;
+  --color-accent: #0c2d48;
   --color-on-accent: #ffffff;
-  --color-accent-hover: #4c1d95;
-  --color-accent-soft: #ede9fe;
-  --color-secondary: #c2410c;
-  --color-on-secondary: #ffffff;
-  --color-secondary-soft: #ffedd5;
+  --color-accent-hover: #16405f;
+  --color-accent-soft: #e3eef7;
+  --color-secondary: #ff5a3c;
+  --color-on-secondary: #0c2d48;
+  --color-secondary-soft: #ffe3d9;
   --color-danger: #b42318;
   --color-on-danger: #ffffff;
-  --color-success: #166534;
+  --color-success: #067647;
   --color-on-success: #ffffff;
   --color-warning: #92400e;
   --color-on-warning: #ffffff;
-  --color-info: #1d4ed8;
+  --color-info: #075985;
   --color-on-info: #ffffff;
-  --color-focus: #5b21b6;
-  --color-overlay: #1c191770;
-  --color-success-surface: #f0fdf4;
-  --color-warning-surface: #fffbeb;
+  --color-focus: #c2410c;
+  --color-overlay: #0c2d4870;
+  --color-success-surface: #dcf5e9;
+  --color-warning-surface: #fff3c4;
   --color-danger-surface: #fef2f2;
-  --color-info-surface: #eff6ff;
+  --color-info-surface: #e0f2fe;
+  --color-sun: #ffd166;
+  --color-on-sun: #0c2d48;
+  --color-coral-text: #c2410c;
+  --color-nav-bg: #0c2d48;
+  --color-nav-text: #cfe3f5;
+  --color-nav-active: #ffd166;
 
+  --font-display: Georgia, "Times New Roman", serif;
   --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -66,9 +73,9 @@
   --radius-lg: 1.25rem;
   --radius-xl: 1.5rem;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px rgba(28, 25, 23, 0.05);
-  --shadow-pop: 0 16px 40px rgba(28, 25, 23, 0.16);
-  --shadow-focus: 0 0 0 3px rgba(91, 33, 182, 0.28);
+  --shadow-card: 0 1px 2px rgba(12, 45, 72, 0.06), 0 8px 24px rgba(12, 45, 72, 0.05);
+  --shadow-pop: 0 16px 40px rgba(12, 45, 72, 0.16);
+  --shadow-focus: 0 0 0 3px rgba(255, 90, 60, 0.35);
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --motion-slow: 280ms;
@@ -82,21 +89,21 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #14101f;
-  --color-surface: #1f1930;
-  --color-surface-raised: #2a2145;
-  --color-surface-muted: #241c3a;
-  --color-border: #3b2f5e;
-  --color-border-input: #8b7fb8;
-  --color-text: #f5f3ff;
-  --color-text-muted: #c9c2e0;
-  --color-accent: #a78bfa;
-  --color-on-accent: #1c1033;
-  --color-accent-hover: #c4b5fd;
-  --color-accent-soft: #2e1065;
-  --color-secondary: #fdba74;
-  --color-on-secondary: #431407;
-  --color-secondary-soft: #431407;
+  --color-bg: #0a1622;
+  --color-surface: #12283d;
+  --color-surface-raised: #18324d;
+  --color-surface-muted: #0f2136;
+  --color-border: #24425f;
+  --color-border-input: #7d9bb8;
+  --color-text: #eef6ff;
+  --color-text-muted: #a9bfd3;
+  --color-accent: #ffd166;
+  --color-on-accent: #0a1622;
+  --color-accent-hover: #ffe08a;
+  --color-accent-soft: #1d3550;
+  --color-secondary: #ff8a70;
+  --color-on-secondary: #0a1622;
+  --color-secondary-soft: #3d2119;
   --color-danger: #fca5a5;
   --color-on-danger: #450a0a;
   --color-success: #86efac;
@@ -105,15 +112,21 @@
   --color-on-warning: #451a03;
   --color-info: #93c5fd;
   --color-on-info: #172554;
-  --color-focus: #fdba74;
+  --color-focus: #ffd166;
   --color-overlay: #00000099;
-  --color-success-surface: #052e16;
-  --color-warning-surface: #451a03;
+  --color-success-surface: #06351f;
+  --color-warning-surface: #3a2a05;
   --color-danger-surface: #450a0a;
-  --color-info-surface: #172554;
+  --color-info-surface: #0b2f4a;
+  --color-sun: #ffd166;
+  --color-on-sun: #0a1622;
+  --color-coral-text: #ff8a70;
+  --color-nav-bg: #0c2d48;
+  --color-nav-text: #cfe3f5;
+  --color-nav-active: #ffd166;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
-  --shadow-focus: 0 0 0 3px rgba(253, 186, 116, 0.35);
+  --shadow-focus: 0 0 0 3px rgba(255, 209, 102, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

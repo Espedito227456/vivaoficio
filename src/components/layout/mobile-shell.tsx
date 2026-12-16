@@ -3,8 +3,8 @@
 import {
   faClipboardList,
   faComments,
-  faHammer,
   faHouse,
+  faPlus,
   faUser
 } from "@fortawesome/free-solid-svg-icons";
 import { FaIcon } from "@/components/ui/icon";
@@ -16,17 +16,16 @@ import type { AccountContext } from "@/lib/auth/context";
 import { ContextSwitcher } from "@/components/layout/context-switcher";
 import { LogoutButton } from "@/components/layout/logout-button";
 
-// Base mobile-first da Etapa 1: cabecalho enxuto, uma acao principal por
-// tela no conteudo e navegacao inferior simples para quem esta logado.
-// As telas de destino que ainda sao demonstracao continuam marcadas como
-// demonstracao nelas mesmas; o shell nao finge que sao reais.
-// Navegacao principal do redesign: quatro destinos, mesmos enderecos
-// reais ja existentes. Conversas e Perfil ainda levam as telas de
-// demonstracao atuais, marcadas como demonstracao nelas mesmas.
-const bottomNavigation = [
+// Casca do novo conceito aprovado: cabecalho compacto com logo em texto
+// e tema lua/sol, navegacao inferior FLUTUANTE em pilula azul-tinta com
+// botao central coral elevado para publicar pedido. Destinos sao os
+// reais ja existentes; Conversas/Perfil/Servicos ainda levam as telas
+// atuais (demonstracao marcada nelas mesmas) e o fluxo de publicacao
+// autenticado ainda e a demonstracao existente, sem fingir publicacao.
+const sideNavigation = [
   { label: "Início", href: "/", icon: faHouse },
   { label: "Conversas", href: "/conversas/demo", icon: faComments },
-  { label: "Meus serviços", href: "/cliente/pedidos", icon: faClipboardList },
+  { label: "Serviços", href: "/cliente/pedidos", icon: faClipboardList },
   { label: "Perfil", href: "/cliente/configuracoes", icon: faUser }
 ];
 
@@ -42,47 +41,63 @@ export function MobileShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const publishHref = isAuthenticated ? "/pedido/novo" : "/entrar";
+  const publishActive = pathname.startsWith("/pedido/novo");
+
+  function navLink(item: (typeof sideNavigation)[number]) {
+    const active =
+      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+    return (
+      <li key={item.href}>
+        <Link
+          aria-current={active ? "page" : undefined}
+          className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1 text-[0.65rem] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${
+            active ? "text-nav-active" : "text-nav-text hover:text-white"
+          }`}
+          href={item.href}
+        >
+          <FaIcon className="size-5" icon={item.icon} />
+          {item.label}
+        </Link>
+      </li>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-border bg-surface">
-        <div className="mx-auto flex min-h-16 w-full max-w-content items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="mx-auto w-full max-w-content px-4 pt-4 sm:px-6">
+        <div className="flex min-h-12 items-center justify-between gap-3">
           <Link
-            className="inline-flex shrink-0 items-center gap-2 rounded-md text-lg font-bold tracking-tight text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+            aria-label="VivaOfício — início"
+            className="shrink-0 rounded-md text-xl font-black tracking-tight text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
             href="/"
           >
-            <span
-              aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-accent text-on-accent"
-            >
-              <FaIcon className="size-5" icon={faHammer} />
-            </span>
-            <span>VivaOfício</span>
+            viva<span className="text-coral-text">ofício</span>
           </Link>
           <div className="flex items-center gap-1">
             <ThemeToggle />
             {isAuthenticated ? (
               <LogoutButton />
             ) : (
-            <nav aria-label="Acesso" className="flex items-center gap-1">
-              <Link
-                className="inline-flex min-h-12 items-center rounded-full px-3 text-sm font-semibold text-accent hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-                href="/entrar"
-              >
-                Entrar
-              </Link>
-              <Link
-                className="inline-flex min-h-12 items-center rounded-full bg-accent px-4 text-sm font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
-                href="/criar-conta"
-              >
-                Criar conta
-              </Link>
-            </nav>
+              <nav aria-label="Acesso" className="flex items-center gap-1">
+                <Link
+                  className="inline-flex min-h-12 items-center rounded-full px-3 text-sm font-bold text-text hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                  href="/entrar"
+                >
+                  Entrar
+                </Link>
+                <Link
+                  className="inline-flex min-h-12 items-center rounded-full bg-accent px-4 text-sm font-bold text-on-accent hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+                  href="/criar-conta"
+                >
+                  Criar conta
+                </Link>
+              </nav>
             )}
           </div>
         </div>
         {isAuthenticated ? (
-          <div className="mx-auto w-full max-w-content px-4 pb-3 sm:px-6">
+          <div className="pt-3">
             <ContextSwitcher
               context={context}
               hasProfessionalProfile={hasProfessionalProfile}
@@ -92,41 +107,37 @@ export function MobileShell({
       </header>
 
       <main
-        className={`mx-auto w-full max-w-content flex-1 px-4 py-6 sm:px-6 sm:py-8 ${isAuthenticated ? "pb-28" : ""}`}
+        className="mx-auto w-full max-w-content flex-1 px-4 pb-36 pt-6 sm:px-6 sm:pt-8"
         id="main-content"
       >
         {children}
       </main>
 
-      {isAuthenticated ? (
-        <nav
-          aria-label="Navegação principal"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
-        >
-          <ul className="mx-auto grid max-w-content grid-cols-4">
-            {bottomNavigation.map(({ label, href, icon: Icon }) => {
-              const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-              return (
-                <li key={href}>
-                  <Link
-                    aria-current={active ? "page" : undefined}
-                    className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus ${active ? "text-accent" : "text-muted hover:text-text"}`}
-                    href={href}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`grid h-8 w-14 place-items-center rounded-full ${active ? "bg-accent-soft" : ""}`}
-                    >
-                      <FaIcon className="size-5" icon={Icon} />
-                    </span>
-                    {label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      ) : null}
+      <nav
+        aria-label="Navegação principal"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-full bg-nav-bg px-2 py-1.5 shadow-pop"
+      >
+        <ul className="grid grid-cols-5 items-center">
+          {navLink(sideNavigation[0])}
+          {navLink(sideNavigation[1])}
+          <li className="flex justify-center">
+            <Link
+              aria-current={publishActive ? "page" : undefined}
+              aria-label={
+                isAuthenticated
+                  ? "Publicar pedido"
+                  : "Entrar para publicar um pedido"
+              }
+              className="-mt-8 grid size-14 place-items-center rounded-full border-4 border-bg bg-secondary text-on-secondary shadow-pop focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus"
+              href={publishHref}
+            >
+              <FaIcon className="size-6" icon={faPlus} />
+            </Link>
+          </li>
+          {navLink(sideNavigation[2])}
+          {navLink(sideNavigation[3])}
+        </ul>
+      </nav>
     </div>
   );
 }

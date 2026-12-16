@@ -54,7 +54,7 @@ export function ThemeToggle() {
     <button
       aria-label={isDark ? "Usar tema claro" : "Usar tema escuro"}
       aria-pressed={isDark}
-      className="grid size-12 shrink-0 place-items-center rounded-full text-accent transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="grid size-12 shrink-0 place-items-center rounded-full bg-nav-bg text-sun transition-colors hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       onClick={toggleTheme}
       type="button"
     >

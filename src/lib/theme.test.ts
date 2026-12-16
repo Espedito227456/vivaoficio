@@ -105,7 +105,11 @@ describe("contraste dos tokens", () => {
     ["--color-accent", "--color-bg"],
     ["--color-accent", "--color-accent-soft"],
     ["--color-on-secondary", "--color-secondary"],
-    ["--color-on-danger", "--color-danger"]
+    ["--color-on-danger", "--color-danger"],
+    ["--color-nav-active", "--color-nav-bg"],
+    ["--color-nav-text", "--color-nav-bg"],
+    ["--color-on-sun", "--color-sun"],
+    ["--color-coral-text", "--color-bg"]
   ];
 
   it.each([
@@ -121,9 +125,10 @@ describe("contraste dos tokens", () => {
   });
 
   it("paleta aprovada esta nos tokens", () => {
-    expect(light["--color-bg"]).toBe("#f7f5f0");
-    expect(light["--color-accent"]).toBe("#5b21b6");
-    expect(light["--color-secondary"]).toBe("#c2410c");
-    expect(dark["--color-bg"]).toBe("#14101f");
+    expect(light["--color-bg"]).toBe("#fffaf2");
+    expect(light["--color-accent"]).toBe("#0c2d48");
+    expect(light["--color-secondary"]).toBe("#ff5a3c");
+    expect(light["--color-sun"]).toBe("#ffd166");
+    expect(dark["--color-bg"]).toBe("#0a1622");
   });
 });
