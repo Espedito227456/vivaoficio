@@ -40,7 +40,7 @@ export function PasswordForm() {
     <Card className="mx-auto max-w-xl">
       {error ? <Alert role="alert" tone="danger">{error}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
-      <form className="mt-5 space-y-5" onSubmit={submit}>
+      <form className="mt-5 space-y-5" method="post" onSubmit={submit}>
         <Field
           field={{ name: "password", label: "Nova senha", kind: "password", required: true, minLength: 8 }}
           onChange={(event) => setPassword(event.target.value)}

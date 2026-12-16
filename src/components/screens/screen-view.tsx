@@ -224,7 +224,7 @@ function ScreenForm({
           <span>{screen.eyebrow}</span>
         </div>
       ) : null}
-      <form className="space-y-5" id={formId} noValidate onSubmit={onSubmit}>
+      <form className="space-y-5" id={formId} method="post" noValidate onSubmit={onSubmit}>
         {errors.form ? <Alert role="alert" tone="danger">{errors.form}</Alert> : null}
         {fields.map((field) => field.kind === "file" ? (
           <div className="grid gap-2" key={field.name}>
@@ -526,7 +526,7 @@ function ChatView({ records, onDemoAction }: { records: DemoRecord[]; onDemoActi
         ))}
       </div>
       {feedback ? <p aria-live="polite" className="mb-3 text-sm text-muted">{feedback}</p> : null}
-      <form className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row" onSubmit={sendMessage}>
+      <form className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row" method="post" onSubmit={sendMessage}>
         <label className="sr-only" htmlFor="chat-message">Escreva uma mensagem de demonstração</label>
         <input className="min-h-11 flex-1 rounded-md border border-input bg-surface px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-focus" id="chat-message" maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder="Escreva uma mensagem" value={message} />
         <Button type="submit"><MessageCircle aria-hidden="true" className="size-4" /> Adicionar localmente</Button>

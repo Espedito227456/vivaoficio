@@ -44,7 +44,7 @@ export default function AdminLoginPage() {
       <p className="mt-3 text-muted">Somente contas promovidas por uma operação administrativa segura podem entrar.</p>
       <Card className="mt-8">
         {error ? <Alert role="alert" tone="danger">{error}</Alert> : null}
-        <form className="mt-5 space-y-5" onSubmit={submit}>
+        <form className="mt-5 space-y-5" method="post" onSubmit={submit}>
           <Field
             field={{ name: "email", label: "Email administrativo", kind: "email", required: true }}
             onChange={(event) => setEmail(event.target.value)}
