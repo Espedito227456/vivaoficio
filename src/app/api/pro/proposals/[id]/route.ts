@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { z } from "zod";
 
 const idSchema = z.uuid();
@@ -13,21 +14,11 @@ export async function GET(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError || !profile) {
-    return Response.json({ error: "Não foi possível validar o perfil." }, { status: 503 });
-  }
+  const profile = session.profile;
 
   // Get the proposal with request and customer details
   const { data: proposalData, error } = await supabase
@@ -46,7 +37,7 @@ export async function GET(
 
   // Check authorization
   if (proposalData.professional_profile_id !== profile.id &&
-      !(profile.role === 'admin')) {
+      !profile.isAdmin) {
     // Check if user is the customer who created the request
     const { data: request } = await supabase
       .from("service_requests")
@@ -72,21 +63,11 @@ export async function PATCH(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError || !profile) {
-    return Response.json({ error: "Não foi possível validar o perfil." }, { status: 503 });
-  }
+  const profile = session.profile;
 
   // Get proposal first for authorization checks
   const { data: proposalData } = await supabase
@@ -107,10 +88,8 @@ export async function PATCH(
   }
 
   if (action === 'accept') {
-    // Customer accepting a proposal
-    if (profile.role !== 'customer') {
-      return Response.json({ error: "Apenas clientes podem aceitar propostas." }, { status: 403 });
-    }
+    // Aceitar e ato do dono do pedido; choose_proposal valida a
+    // propriedade no banco. Conta dual nao tem papel cliente exclusivo.
 
     // Use the existing choose_proposal RPC
     const { data: result, error: chooseError } = await supabase.rpc("choose_proposal", {
@@ -129,7 +108,7 @@ export async function PATCH(
 
   } else if (action === 'decline') {
     // Professional declining their own proposal
-    if (profile.role !== 'professional' || profile.id !== proposalData.professional_profile_id) {
+    if (!profile.hasProfessionalProfile || profile.id !== proposalData.professional_profile_id) {
       return Response.json({ error: "Não autorizado a recusar esta proposta." }, { status: 403 });
     }
 
@@ -146,7 +125,7 @@ export async function PATCH(
 
   } else if (action === 'withdraw') {
     // Professional withdrawing their proposal
-    if (profile.role !== 'professional' || profile.id !== proposalData.professional_profile_id) {
+    if (!profile.hasProfessionalProfile || profile.id !== proposalData.professional_profile_id) {
       return Response.json({ error: "Não autorizado a retirar esta proposta." }, { status: 403 });
     }
 

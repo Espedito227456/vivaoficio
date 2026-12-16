@@ -21,22 +21,19 @@ export async function POST(request: Request) {
 
   const supabase = await createSupabaseServerClient();
   const callback = createAuthRedirectUrl(request, "/auth/callback");
-  callback.searchParams.set(
-    "next",
-    parsed.data.accountType === "professional" ? "/profissional" : "/cliente/pedidos"
-  );
+  // Conta dual: todo cadastro nasce no contexto Cliente; oferecer
+  // servicos e uma ativacao posterior na mesma conta.
+  callback.searchParams.set("next", "/cliente/pedidos");
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     phone,
     options: {
       emailRedirectTo: callback.toString(),
+      // Sem account_type: o trigger do banco ignora tipo de conta e
+      // nenhum metadata concede privilegio.
       data: {
-        account_type: parsed.data.accountType,
-        display_name: parsed.data.displayName,
-        ...(parsed.data.accountType === "professional"
-          ? { business_name: parsed.data.businessName }
-          : {})
+        display_name: parsed.data.displayName
       }
     }
   });

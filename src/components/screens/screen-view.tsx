@@ -186,7 +186,7 @@ function HomeContent() {
           <h2 className="text-xl font-bold">Você oferece serviços?</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-on-accent">Apresente suas especialidades e conheça uma área profissional demonstrativa.</p>
         </div>
-        <ActionLink className="w-full bg-surface text-accent hover:bg-surface-muted sm:w-auto" href="/profissional/cadastro" variant="outline">
+        <ActionLink className="w-full bg-surface text-accent hover:bg-surface-muted sm:w-auto" href="/criar-conta" variant="outline">
           Conhecer área profissional <ArrowRight aria-hidden="true" className="size-4" />
         </ActionLink>
       </section>
@@ -589,47 +589,19 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
     }
 
     if (screen.kind === "auth") {
+      // Cadastro e login reais sairam do molde demo (rotas /criar-conta e
+      // /entrar com AuthForm). A unica tela auth restante aqui e a
+      // recuperacao de senha.
       setIsSubmitting(true);
       setStatus("");
-
-      const isSignup = screen.id === "C02" || screen.id === "P01";
-      const isLogin = screen.id === "C03" || screen.id === "P02";
-      const endpoint = isSignup
-        ? "/api/auth/signup"
-        : isLogin
-          ? "/api/auth/login"
-          : "/api/auth/password-reset";
-      const body = isSignup
-        ? {
-          accountType: screen.id === "P01" ? "professional" : "customer",
-          displayName: values.name ?? values.businessName,
-          businessName: values.businessName,
-          email: values.email,
-          phone: values.phone,
-          password: values.password
-        }
-        : isLogin
-          ? {
-            accountType: screen.id === "P02" ? "professional" : "customer",
-            email: values.email,
-            password: values.password
-          }
-          : { email: values.email };
-
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetch("/api/auth/password-reset", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
+          body: JSON.stringify({ email: values.email })
         });
-        const result = await response.json() as { error?: string; message?: string; redirectTo?: string };
-
+        const result = await response.json() as { error?: string; message?: string };
         if (!response.ok) throw new Error(result.error ?? "Não foi possível concluir a solicitação.");
-        if (isLogin) {
-          router.replace(result.redirectTo ?? "/entrar");
-          router.refresh();
-          return;
-        }
         setStatus(result.message ?? "Solicitação concluída.");
       } catch (submissionError) {
         setStatus(submissionError instanceof Error ? submissionError.message : "Não foi possível concluir a solicitação.");
@@ -644,11 +616,6 @@ function ScreenContent({ screen }: { screen: ScreenDefinition }) {
 
     if (screen.nextPath) {
       router.push(screen.nextPath);
-      return;
-    }
-
-    if (screen.id === "C02" && draft.category && draft.postalCode) {
-      router.push("/pedido/demo/confirmado");
       return;
     }
 

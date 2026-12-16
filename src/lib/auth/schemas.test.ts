@@ -6,36 +6,34 @@ import { createServiceRequestSchema } from "@/lib/marketplace/schemas";
 import { detectRequestImageType } from "@/lib/storage/image";
 
 describe("authentication input schemas", () => {
-  it("allows customer and professional signup but never admin signup", () => {
+  it("signs up one dual account without asking account type", () => {
     const shared = {
       displayName: "Pessoa de teste",
       email: "test@example.com",
       phone: "(11) 99999-1234",
-      password: "A secure test password"
+      password: "senha-segura"
     };
 
-    expect(signUpSchema.safeParse({ ...shared, accountType: "customer" }).success).toBe(true);
-    expect(signUpSchema.safeParse({
-      ...shared,
-      accountType: "professional",
-      businessName: "Oficina de teste"
-    }).success).toBe(true);
-    expect(signUpSchema.safeParse({ ...shared, accountType: "admin" }).success).toBe(false);
+    expect(signUpSchema.safeParse(shared).success).toBe(true);
+    // Tipo de conta enviado por cliente antigo e ignorado, nunca vira
+    // privilegio: o schema nao o carrega adiante.
+    const parsed = signUpSchema.safeParse({ ...shared, accountType: "admin" });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data).not.toHaveProperty("accountType");
   });
 
-  it("requires a professional business name and accepts admin only at login", () => {
-    expect(signUpSchema.safeParse({
-      accountType: "professional",
-      displayName: "Pessoa de teste",
-      email: "test@example.com",
-      phone: "11999991234",
-      password: "A secure test password"
-    }).success).toBe(false);
+  it("logs in through a single door, without account type", () => {
     expect(signInSchema.safeParse({
-      accountType: "admin",
-      email: "admin@example.com",
-      password: "A secure test password"
+      email: "pessoa@example.com",
+      password: "senha-segura"
     }).success).toBe(true);
+    const parsed = signInSchema.safeParse({
+      accountType: "admin",
+      email: "pessoa@example.com",
+      password: "senha-segura"
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data).not.toHaveProperty("accountType");
   });
 
   it("normalizes Brazilian phones and rejects numbers without a valid country code", () => {

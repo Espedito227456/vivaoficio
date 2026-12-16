@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 // personal data must declare method="post"; the React handler still
 // intercepts the submit and sends JSON via fetch.
 const formFiles = [
+  "src/components/auth/auth-form.tsx",
   "src/components/screens/screen-view.tsx",
   "src/app/admin/entrar/page.tsx",
   "src/app/redefinir-senha/password-form.tsx"

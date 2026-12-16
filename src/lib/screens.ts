@@ -110,50 +110,6 @@ const adminLinks: PageLink[] = [
 
 export const screens: ScreenDefinition[] = [
   {
-    id: "C01",
-    path: "/",
-    area: "customer",
-    title: "Serviços bem escolhidos começam com clareza",
-    description: "Conte o que você precisa e conheça profissionais com experiência na sua região.",
-    kind: "home",
-    eyebrow: "Marketplace de serviços"
-  },
-  {
-    id: "C02",
-    path: "/criar-conta",
-    area: "customer",
-    title: "Crie sua conta",
-    description: "Prepare seu perfil para acompanhar pedidos e conversar com profissionais.",
-    kind: "auth",
-    eyebrow: "Cadastro de cliente",
-    fields: [
-      { name: "name", label: "Nome completo", kind: "text", required: true, minLength: 2, maxLength: 100 },
-      { name: "email", label: "Email", kind: "email", required: true },
-      { name: "phone", label: "Celular", kind: "tel", required: true, minLength: 10, hint: "Formato com DDD." },
-      { name: "password", label: "Senha", kind: "password", required: true, minLength: 8, hint: "Use pelo menos 8 caracteres." }
-    ],
-    submitLabel: "Continuar",
-    links: [{ label: "Já tenho conta", href: "/entrar" }]
-  },
-  {
-    id: "C03",
-    path: "/entrar",
-    area: "customer",
-    title: "Entre na sua conta",
-    description: "Acesse seus pedidos e conversas em um só lugar.",
-    kind: "auth",
-    eyebrow: "Cliente",
-    fields: [
-      { name: "email", label: "Email", kind: "email", required: true },
-      { name: "password", label: "Senha", kind: "password", required: true }
-    ],
-    submitLabel: "Entrar",
-    links: [
-      { label: "Esqueci minha senha", href: "/recuperar-senha" },
-      { label: "Criar conta", href: "/criar-conta" }
-    ]
-  },
-  {
     id: "C04",
     path: "/recuperar-senha",
     area: "customer",
@@ -380,39 +336,6 @@ export const screens: ScreenDefinition[] = [
       { name: "notifications", label: "Preferência de avisos", kind: "select", options: ["Avisos importantes", "Todos os avisos", "Não receber avisos demonstrativos"] }
     ],
     submitLabel: "Salvar preferências"
-  },
-  {
-    id: "P01",
-    path: "/profissional/cadastro",
-    area: "professional",
-    title: "Comece seu perfil profissional",
-    description: "Prepare as informações que ajudarão clientes a entender seus serviços.",
-    kind: "auth",
-    eyebrow: "Cadastro profissional",
-    fields: [
-      { name: "businessName", label: "Nome profissional", kind: "text", required: true, minLength: 2, maxLength: 140 },
-      { name: "email", label: "Email", kind: "email", required: true },
-      { name: "phone", label: "Celular", kind: "tel", required: true, minLength: 10 },
-      { name: "password", label: "Senha", kind: "password", required: true, minLength: 8 },
-      { name: "terms", label: "Confirmo que li as informações de demonstração", kind: "select", required: true, options: ["Sim"] }
-    ],
-    submitLabel: "Preparar perfil",
-    links: [{ label: "Já tenho acesso", href: "/profissional/entrar" }]
-  },
-  {
-    id: "P02",
-    path: "/profissional/entrar",
-    area: "professional",
-    title: "Acesse seu espaço profissional",
-    description: "O acesso abaixo é demonstrativo e não autentica uma conta.",
-    kind: "auth",
-    eyebrow: "Profissional",
-    fields: [
-      { name: "email", label: "Email", kind: "email", required: true },
-      { name: "password", label: "Senha", kind: "password", required: true }
-    ],
-    submitLabel: "Validar formulário",
-    links: [{ label: "Criar perfil", href: "/profissional/cadastro" }]
   },
   {
     id: "P03",

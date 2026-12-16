@@ -1,24 +1,16 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  getSessionProfile,
+  requireProfessionalProfile
+} from "@/lib/auth/session-profile";
 import { z } from "zod";
 
 const limitSchema = z.coerce.number().int().min(1).max(100).default(25);
 
 async function getActiveProfessional(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return { error: "Entre na sua conta profissional.", status: 401 as const };
-
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (error) return { error: "Não foi possível validar o perfil profissional.", status: 503 as const };
-  if (!profile || profile.role !== "professional" || profile.status !== "active") {
-    return { error: "Somente profissionais ativos podem consultar oportunidades.", status: 403 as const };
-  }
-
-  return { profile };
+  const session = requireProfessionalProfile(await getSessionProfile(supabase));
+  if ("error" in session) return { error: session.error, status: session.status };
+  return { profile: session.profile };
 }
 
 export async function GET(request: Request) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, BriefcaseBusiness, House, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { DemoBanner } from "@/components/layout/demo-banner";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { adminNavigation, customerNavigation, professionalNavigation } from "@/lib/screens";
 import type { ScreenDefinition } from "@/lib/screens";
@@ -39,6 +40,7 @@ export function AppShell({ screen, children }: AppShellProps) {
 
   return (
     <>
+      <DemoBanner />
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex min-h-16 max-w-content items-center justify-between gap-4 px-4 sm:px-6">
           <Link className="inline-flex shrink-0 items-center gap-2 rounded-md text-lg font-bold tracking-tight text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href="/">
@@ -61,7 +63,7 @@ export function AppShell({ screen, children }: AppShellProps) {
           {requiresSession
             ? <LogoutButton />
             : (
-              <Link className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href={screen.area === "professional" ? "/profissional/entrar" : screen.area === "admin" ? "/admin/entrar" : "/entrar"}>
+              <Link className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-accent hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-focus" href={screen.area === "admin" ? "/admin/entrar" : "/entrar"}>
                 Entrar <ArrowUpRight aria-hidden="true" className="size-4" />
               </Link>
             )}

@@ -1,4 +1,8 @@
 import { signInSchema } from "@/lib/auth/schemas";
+import {
+  postLoginPath,
+  readAccountContextFromCookie
+} from "@/lib/auth/context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -21,7 +25,7 @@ export async function POST(request: Request) {
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, status")
+    .select("is_admin, status")
     .eq("auth_user_id", data.user.id)
     .maybeSingle();
 
@@ -30,16 +34,18 @@ export async function POST(request: Request) {
     return Response.json({ error: "Não foi possível validar o perfil da conta." }, { status: 503 });
   }
 
-  if (!profile || profile.status !== "active" || profile.role !== parsed.data.accountType) {
+  // Sem porta errada: qualquer conta ativa entra. Conta suspensa ou sem
+  // perfil continua recusada.
+  if (!profile || profile.status !== "active") {
     await supabase.auth.signOut({ scope: "local" });
-    return Response.json({ error: "Esta conta não tem acesso a este ambiente." }, { status: 403 });
+    return Response.json({ error: "Esta conta não está ativa." }, { status: 403 });
   }
 
+  const isAdmin = profile.is_admin === true;
+  const context = readAccountContextFromCookie(request.headers.get("cookie"));
+
   return Response.json({
-    redirectTo: profile.role === "admin"
-      ? "/admin"
-      : profile.role === "professional"
-        ? "/profissional"
-        : "/cliente/pedidos"
+    redirectTo: postLoginPath({ isAdmin, context }),
+    isAdmin
   });
 }

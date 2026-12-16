@@ -36,7 +36,6 @@ function makeRequest(body: unknown) {
 }
 
 const validBody = {
-  accountType: "customer",
   displayName: "Pessoa de teste",
   email: "test@example.com",
   phone: "(11) 99999-1234",
@@ -58,7 +57,7 @@ describe("POST /api/auth/signup", () => {
       email: "test@example.com",
       phone: "+5511999991234",
       options: {
-        data: { account_type: "customer", display_name: "Pessoa de teste" }
+        data: { display_name: "Pessoa de teste" }
       }
     });
     const options = signUpCalls[0].options as { emailRedirectTo: string };

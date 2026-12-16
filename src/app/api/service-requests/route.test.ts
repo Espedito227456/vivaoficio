@@ -34,9 +34,18 @@ function installSupabaseMocks() {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({
-                data: { id: profileId, role: "customer", status: "active" },
+                data: { id: profileId, display_name: "Pessoa", is_admin: false, status: "active" },
                 error: null
               })
+            })
+          })
+        };
+      }
+      if (table === "professional_details") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: null, error: null })
             })
           })
         };

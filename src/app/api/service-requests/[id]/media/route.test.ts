@@ -26,7 +26,7 @@ const userId = "55555555-5555-4555-8555-555555555555";
 
 let state: {
   user: { id: string } | null;
-  profile: { id: string; role: string; status: string } | null;
+  profile: { id: string; display_name: string; is_admin: boolean; status: string } | null;
   serviceRequest: { id: string; status: string } | null;
   reservation: Record<string, unknown> | null;
   reserveError: { code?: string; message: string } | null;
@@ -55,6 +55,15 @@ function installSupabaseMocks() {
           select: () => ({
             eq: () => ({
               maybeSingle: async () => ({ data: state.profile, error: null })
+            })
+          })
+        };
+      }
+      if (table === "professional_details") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: null, error: null })
             })
           })
         };
@@ -152,7 +161,7 @@ describe("request media upload API", () => {
   beforeEach(async () => {
     state = {
       user: { id: userId },
-      profile: { id: profileId, role: "customer", status: "active" },
+      profile: { id: profileId, display_name: "Pessoa", is_admin: false, status: "active" },
       serviceRequest: { id: requestId, status: "open" },
       reservation: {
         reservation_id: reservationId,
@@ -192,8 +201,8 @@ describe("request media upload API", () => {
     expect(state.uploadCalls).toHaveLength(0);
   });
 
-  it("rejects an inactive or non-customer profile", async () => {
-    state.profile = { id: profileId, role: "professional", status: "active" };
+  it("rejects a suspended account", async () => {
+    state.profile = { id: profileId, display_name: "Pessoa", is_admin: false, status: "suspended" };
     installSupabaseMocks();
 
     const response = await invokePost(await makeRequest(validPng));

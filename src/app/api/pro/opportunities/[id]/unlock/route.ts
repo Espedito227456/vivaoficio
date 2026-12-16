@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  getSessionProfile,
+  requireProfessionalProfile
+} from "@/lib/auth/session-profile";
 
 const idSchema = z.uuid();
 
@@ -13,22 +17,9 @@ export async function POST(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta profissional." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    return Response.json({ error: "Não foi possível validar o perfil profissional." }, { status: 503 });
-  }
-  if (!profile || profile.role !== "professional" || profile.status !== "active") {
-    return Response.json({ error: "Somente profissionais ativos podem desbloquear oportunidades." }, { status: 403 });
+  const session = requireProfessionalProfile(await getSessionProfile(supabase));
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
 
   const { data: unlocks, error: unlockError } = await supabase.rpc("unlock_opportunity", {

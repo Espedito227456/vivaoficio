@@ -1,26 +1,13 @@
 import { createServiceRequestSchema } from "@/lib/marketplace/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isRateLimitExceededError } from "@/lib/rate-limit";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 
 export async function GET() {
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta para consultar as solicitações." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    return Response.json({ error: "Não foi possível validar o perfil da conta." }, { status: 503 });
-  }
-  if (!profile || profile.role !== "customer" || profile.status !== "active") {
-    return Response.json({ error: "Somente clientes ativos podem consultar solicitações." }, { status: 403 });
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
 
   const { data, error } = await supabase
@@ -45,23 +32,9 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta para enviar uma solicitação." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    return Response.json({ error: "Não foi possível validar o perfil da conta." }, { status: 503 });
-  }
-  if (!profile || profile.role !== "customer" || profile.status !== "active") {
-    return Response.json({ error: "Somente clientes ativos podem enviar solicitações." }, { status: 403 });
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
 
   const input = parsed.data;

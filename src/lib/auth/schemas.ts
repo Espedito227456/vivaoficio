@@ -2,27 +2,20 @@ import { z } from "zod";
 
 const emailSchema = z.email().max(320);
 const passwordSchema = z.string().min(8).max(128);
-const accountTypeSchema = z.enum(["customer", "professional"]);
-
+// Conta dual: o cadastro nao pergunta tipo de conta. A mesma conta atua
+// como cliente e, ao ativar o perfil profissional, tambem como
+// profissional. Campos extras de clientes antigos (ex.: accountType) sao
+// ignorados e nunca chegam ao metadata.
 export const signUpSchema = z.object({
-  accountType: accountTypeSchema,
   displayName: z.string().trim().min(2).max(100),
-  businessName: z.string().trim().min(2).max(140).optional(),
   email: emailSchema,
   phone: z.string().trim().min(10).max(24),
   password: passwordSchema
-}).superRefine((value, context) => {
-  if (value.accountType === "professional" && !value.businessName) {
-    context.addIssue({
-      code: "custom",
-      path: ["businessName"],
-      message: "Informe o nome profissional."
-    });
-  }
 });
 
+// Uma porta so: login nao recebe tipo de conta e ninguem e recusado por
+// "ambiente errado". Admin e capacidade da conta, verificada no servidor.
 export const signInSchema = z.object({
-  accountType: z.enum(["customer", "professional", "admin"]),
   email: emailSchema,
   password: z.string().min(1).max(128)
 });

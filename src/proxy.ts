@@ -3,13 +3,21 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 
+// Conta dual: nao existe porta separada por papel. /cliente/* e
+// /profissional/* sao contextos da mesma conta ativa; o cookie de
+// contexto e so preferencia de interface e nao autoriza nada aqui.
+// Somente /admin/* exige a capacidade administrativa (is_admin), que
+// nenhum usuario concede a si proprio.
+const legacyAuthRedirects: Record<string, string> = {
+  "/profissional/cadastro": "/criar-conta",
+  "/profissional/entrar": "/entrar"
+};
+
 function isProtectedPath(pathname: string) {
-  if (pathname.startsWith("/admin/")) return pathname !== "/admin/entrar";
   if (pathname === "/admin") return true;
+  if (pathname.startsWith("/admin/")) return pathname !== "/admin/entrar";
   if (pathname.startsWith("/cliente/")) return true;
-  if (pathname === "/profissional" || pathname.startsWith("/profissional/")) {
-    return pathname !== "/profissional/cadastro" && pathname !== "/profissional/entrar";
-  }
+  if (pathname === "/profissional" || pathname.startsWith("/profissional/")) return true;
   if (pathname === "/redefinir-senha") return true;
   return false;
 }
@@ -22,6 +30,11 @@ function redirectWithCookies(path: string, request: NextRequest, response: NextR
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+
+  const legacyTarget = legacyAuthRedirects[pathname];
+  if (legacyTarget) return redirectWithCookies(legacyTarget, request, response);
+
   const { url, anonKey } = getSupabaseConfig();
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -43,21 +56,17 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  if (!isProtectedPath(request.nextUrl.pathname)) return response;
+  if (!isProtectedPath(pathname)) return response;
 
   const userId = claimsData?.claims.sub;
   if (claimsError || typeof userId !== "string") {
-    const loginPath = request.nextUrl.pathname.startsWith("/admin")
-      ? "/admin/entrar"
-      : request.nextUrl.pathname.startsWith("/profissional/")
-        ? "/profissional/entrar"
-        : "/entrar";
+    const loginPath = pathname.startsWith("/admin") ? "/admin/entrar" : "/entrar";
     return redirectWithCookies(loginPath, request, response);
   }
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, status")
+    .select("is_admin, status")
     .eq("auth_user_id", userId)
     .maybeSingle();
 
@@ -65,22 +74,8 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies("/auth/error", request, response);
   }
 
-  const pathname = request.nextUrl.pathname;
-  const requiredRole = pathname.startsWith("/admin")
-    ? "admin"
-    : pathname.startsWith("/profissional")
-      ? "professional"
-      : pathname.startsWith("/cliente") || pathname.startsWith("/pedido")
-        ? "customer"
-        : null;
-
-  if (requiredRole && profile.role !== requiredRole) {
-    const loginPath = requiredRole === "admin"
-      ? "/admin/entrar"
-      : requiredRole === "professional"
-        ? "/profissional/entrar"
-        : "/entrar";
-    return redirectWithCookies(loginPath, request, response);
+  if (pathname.startsWith("/admin") && profile.is_admin !== true) {
+    return redirectWithCookies("/admin/entrar", request, response);
   }
 
   return response;

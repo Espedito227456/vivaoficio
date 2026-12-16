@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 import { z } from "zod";
 
 const proposalSchema = z.object({
@@ -14,21 +15,11 @@ export async function GET(request: Request) {
   const professionalId = searchParams.get("professionalId");
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError || !profile) {
-    return Response.json({ error: "Não foi possível validar o perfil." }, { status: 503 });
-  }
+  const profile = session.profile;
 
   let query = supabase
     .from("proposals")
@@ -41,14 +32,7 @@ export async function GET(request: Request) {
 
   // If filtering by professional ID parameter, use that instead
   if (professionalId && professionalId !== profile.id) {
-    // Check if user is admin or has access
-    const { data: adminProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("auth_user_id", userData.user.id)
-      .single();
-
-    if (adminProfile?.role === "admin") {
+    if (profile.isAdmin) {
       query = query.eq("professional_profile_id", professionalId);
     } else {
       return Response.json({ error: "Não autorizado a visualizar propostas de outro profissional." }, { status: 403 });
@@ -74,22 +58,10 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createSupabaseServerClient();
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-
-    if (userError || !userData.user) {
-      return Response.json({ error: "Entre na sua conta." }, { status: 401 });
-    }
-
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("id, role, status")
-      .eq("auth_user_id", userData.user.id)
-      .maybeSingle();
-
-    if (profileError || !profile || profile.role !== "professional" || profile.status !== "active") {
+    const session = await getSessionProfile(supabase);
+    if ("error" in session || !session.profile.hasProfessionalProfile) {
       return Response.json({ error: "Perfil profissional inválido ou inativo." }, { status: 403 });
     }
-
     const { requestId, professionalProfileId, priceMinor, currency, message } = parsed.data;
 
     // Verify the request exists and is open

@@ -23,11 +23,16 @@ export default function AdminLoginPage() {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accountType: "admin", email, password })
+        body: JSON.stringify({ email, password })
       });
-      const result = await response.json() as { error?: string; redirectTo?: string };
+      const result = await response.json() as { error?: string; redirectTo?: string; isAdmin?: boolean };
 
       if (!response.ok) throw new Error(result.error ?? "Não foi possível iniciar a sessão.");
+      // Login unificado: a conta entra sempre; a area administrativa so
+      // abre para quem tem a capacidade is_admin no servidor.
+      if (!result.isAdmin) {
+        throw new Error("Esta conta não tem acesso administrativo.");
+      }
       router.replace(result.redirectTo ?? "/admin");
       router.refresh();
     } catch (loginError) {

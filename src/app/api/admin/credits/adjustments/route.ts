@@ -1,5 +1,6 @@
 import { creditAdjustmentSchema } from "@/lib/marketplace/admin-schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getSessionProfile, requireAdmin } from "@/lib/auth/session-profile";
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
@@ -10,23 +11,9 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-
-  if (userError || !userData.user) {
-    return Response.json({ error: "Entre com uma conta administrativa." }, { status: 401 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    return Response.json({ error: "Não foi possível validar a autorização administrativa." }, { status: 503 });
-  }
-  if (!profile || profile.role !== "admin" || profile.status !== "active") {
-    return Response.json({ error: "Ajustes de crédito exigem uma conta administrativa ativa." }, { status: 403 });
+  const session = requireAdmin(await getSessionProfile(supabase));
+  if ("error" in session) {
+    return Response.json({ error: session.error }, { status: session.status });
   }
 
   const input = parsed.data;

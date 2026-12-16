@@ -4,6 +4,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateAndNormalizeRequestImage } from "@/lib/storage/image";
 import { isRateLimitExceededError } from "@/lib/rate-limit";
+import { getSessionProfile } from "@/lib/auth/session-profile";
 
 const requestIdSchema = z.uuid();
 const maxImageSize = 8 * 1024 * 1024;
@@ -14,19 +15,9 @@ async function getCustomerRequest(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
   requestId: string
 ) {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) return { error: "Entre na sua conta para acessar os arquivos.", status: 401 as const };
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("id, role, status")
-    .eq("auth_user_id", userData.user.id)
-    .maybeSingle();
-
-  if (profileError) return { error: "Não foi possível validar o perfil da conta.", status: 503 as const };
-  if (!profile || profile.role !== "customer" || profile.status !== "active") {
-    return { error: "Somente clientes ativos podem enviar arquivos de solicitação.", status: 403 as const };
-  }
+  const session = await getSessionProfile(supabase);
+  if ("error" in session) return { error: session.error, status: session.status };
+  const profile = session.profile;
 
   const { data: serviceRequest, error } = await supabase
     .from("service_requests")
